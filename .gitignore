@@ -4,7 +4,3 @@ out
 .env*
 !.env.example
 *.tsbuildinfo
-
-# Local design references; keep them out of the portfolio remote.
-/landing-page-book-release/
-/Viktor & Paula Wedding Invitation.md

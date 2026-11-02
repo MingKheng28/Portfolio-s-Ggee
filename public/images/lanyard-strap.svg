@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="1024" viewBox="0 0 256 1024">
+  <defs>
+    <linearGradient id="satin" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3B0919"/>
+      <stop offset="0.12" stop-color="#6D102A"/>
+      <stop offset="0.32" stop-color="#8C1A37"/>
+      <stop offset="0.5" stop-color="#691129"/>
+      <stop offset="0.72" stop-color="#8C1A37"/>
+      <stop offset="0.9" stop-color="#6D102A"/>
+      <stop offset="1" stop-color="#390917"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FAF7F3" stop-opacity="0.02"/>
+      <stop offset="0.24" stop-color="#F17B8E" stop-opacity="0.22"/>
+      <stop offset="0.42" stop-color="#FAF7F3" stop-opacity="0.04"/>
+      <stop offset="0.7" stop-color="#F17B8E" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#28171D" stop-opacity="0.18"/>
+    </linearGradient>
+    <style>
+      .strap-wordmark { font-family: Arial, sans-serif; font-size: 42px; font-weight: 700; letter-spacing: 1.1px; }
+    </style>
+  </defs>
+  <rect width="256" height="1024" fill="url(#satin)"/>
+  <rect width="256" height="1024" fill="url(#sheen)"/>
+  <path d="M15 0v1024M241 0v1024" stroke="#F1E3E5" stroke-opacity="0.56" stroke-width="2"/>
+  <path d="M22 0v1024M234 0v1024" stroke="#28171D" stroke-opacity="0.3" stroke-width="2"/>
+  <g fill="#FAF7F3" text-anchor="middle" dominant-baseline="middle" class="strap-wordmark">
+    <text transform="rotate(90 128 128)" x="128" y="128" textLength="228" lengthAdjust="spacingAndGlyphs">VAN LANG UNIVERSITY</text>
+    <text transform="rotate(90 128 384)" x="128" y="384" textLength="228" lengthAdjust="spacingAndGlyphs">VAN LANG UNIVERSITY</text>
+    <text transform="rotate(90 128 640)" x="128" y="640" textLength="228" lengthAdjust="spacingAndGlyphs">VAN LANG UNIVERSITY</text>
+    <text transform="rotate(90 128 896)" x="128" y="896" textLength="228" lengthAdjust="spacingAndGlyphs">VAN LANG UNIVERSITY</text>
+  </g>
+</svg>

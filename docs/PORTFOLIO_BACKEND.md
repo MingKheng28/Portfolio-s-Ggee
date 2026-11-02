@@ -91,4 +91,10 @@ Các endpoint công khai chỉ trả trường đã chọn, không trả bản n
 
 Migration ở `db/migrations/001_portfolio.sql` đã được chạy trên Supabase project `MingKheng28's Project`, nhánh `main / Production`, ngày 2026-11-02. Xác minh trong `information_schema` trả về đủ 13 bảng (`contact_messages`, `experiences`, `faqs`, `media_assets`, `portfolio_profile`, `process_steps`, `project_media`, `project_skills`, `projects`, `services`, `site_settings`, `skills`, `social_links`) và `relrowsecurity = true` cho cả 13 bảng.
 
-Migration được chạy từ SQL Editor vì Supabase MCP không cấp quyền thao tác project này. Do đó lần chạy này không ghi vào bảng migration history của Supabase; file SQL trong repo là bản lưu để quản lý. Các bảng hiện chưa có dữ liệu hồ sơ/dự án. API và trang admin ở trên vẫn là đặc tả, chưa phải endpoint đang hoạt động; cần thêm auth và server-side data access trước khi kết nối website.
+Migration được chạy từ SQL Editor vì Supabase MCP không cấp quyền thao tác project này. Do đó lần chạy này không ghi vào bảng migration history của Supabase; file SQL trong repo là bản lưu để quản lý. Các bảng hiện chưa có dữ liệu hồ sơ/dự án.
+
+### Trạng thái triển khai admin và API
+
+Route admin và public API đã được thêm trong ứng dụng Next.js. `/admin` chuyển đến `/admin/login`; đăng nhập ưu tiên `ADMIN_USER`, `ADMIN_PASSWORD`, lưu phiên admin được mã hóa trong cookie `HttpOnly`, và dùng `AUTH_SECRET`. Dashboard có danh mục endpoint, số liệu tổng quan, trình quản lý JSON cho hồ sơ, cài đặt, dự án, nhóm, kỹ năng, dịch vụ, quy trình, kinh nghiệm, liên kết, FAQ và tin nhắn. API media hiện chỉ đọc vì chưa có cấu hình Storage.
+
+Admin và public API truy vấn Supabase qua server bằng `SUPABASE_SECRET_KEY` (hoặc `SUPABASE_SERVICE_ROLE_KEY` cũ), vì các bảng đang bật RLS và không có policy công khai. Data provider đọc hồ sơ, dự án, kỹ năng, kinh nghiệm, dịch vụ, quy trình, liên kết và FAQ; nội dung trong `content/site.ts` được dùng nếu cấu hình database chưa sẵn sàng. Khóa server trong môi trường hiện tại đã được kiểm tra nhưng Supabase trả HTTP 401, nên cần thay bằng khóa server hợp lệ của cùng project trước khi dashboard thao tác dữ liệu.

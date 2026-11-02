@@ -1,0 +1,37 @@
+.lanyard {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  background: transparent;
+}
+
+.lanyard-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+.lanyard-canvas--background {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lanyard-canvas--foreground {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.lanyard-canvas--strap-top {
+  z-index: 5;
+  pointer-events: none;
+}
+
+.lanyard-canvas:focus-visible {
+  outline: 3px solid var(--color-cherry-bright, #f17b8e);
+  outline-offset: -7px;
+}

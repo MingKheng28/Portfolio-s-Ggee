@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1624" viewBox="0 0 1024 1624">
+  <defs>
+    <linearGradient id="header" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C51E3A"/>
+      <stop offset="1" stop-color="#580F25"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7C8D0"/>
+      <stop offset="0.5" stop-color="#C51E3A"/>
+      <stop offset="1" stop-color="#580F25"/>
+    </linearGradient>
+    <pattern id="grain" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="4" r="1" fill="#580F25" opacity="0.06"/>
+      <circle cx="16" cy="14" r="1" fill="#580F25" opacity="0.04"/>
+    </pattern>
+  </defs>
+  <g transform="scale(1 1.1277778)">
+  <rect width="1024" height="1440" rx="78" fill="#FAF7F3"/>
+  <rect x="0" y="0" width="1024" height="328" rx="78" fill="url(#header)"/>
+  <rect x="0" y="250" width="1024" height="78" fill="url(#header)"/>
+  <circle cx="139" cy="135" r="55" fill="none" stroke="#FAF7F3" stroke-opacity="0.78" stroke-width="3"/>
+  <text x="139" y="159" fill="#FAF7F3" font-family="Georgia,serif" font-size="72" font-style="italic" text-anchor="middle">P</text>
+  <text x="222" y="123" fill="#FAF7F3" fill-opacity="0.72" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="8">PORTFOLIO</text>
+  <text x="222" y="188" fill="#FAF7F3" font-family="Georgia,serif" font-size="46">Hồ sơ cá nhân</text>
+  <path d="M786 32c121 36 180 112 188 226-108 8-192-27-252-105 21-56 39-96 64-121Z" fill="#F1E3E5" fill-opacity="0.14"/>
+  <rect x="68" y="375" width="888" height="678" rx="55" fill="#F1E3E5"/>
+  <rect x="68" y="375" width="888" height="678" rx="55" fill="url(#grain)"/>
+  <path d="M147 888c123-263 245-380 352-347 115 36 196 119 257 188 56 63 96 95 157 109v158H111c1-37 15-74 36-108Z" fill="#580F25" fill-opacity="0.95"/>
+  <path d="M111 956c151-64 241-260 364-278 149-21 227 221 407 174 13-4 24-8 36-14v215H111Z" fill="url(#glass)"/>
+  <circle cx="751" cy="528" r="132" fill="#FAF7F3" fill-opacity="0.72"/>
+  <circle cx="751" cy="528" r="91" fill="none" stroke="#C51E3A" stroke-opacity="0.75" stroke-width="3"/>
+  <path d="M751 456v144M679 528h144" stroke="#580F25" stroke-opacity="0.75" stroke-width="3"/>
+  <text x="76" y="1155" fill="#C51E3A" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="7">HỒ SƠ NĂNG LỰC</text>
+  <text x="76" y="1226" fill="#580F25" font-family="Georgia,serif" font-size="54">Portfolio cá nhân</text>
+  <path d="M76 1290h872" stroke="#580F25" stroke-opacity="0.22" stroke-width="2"/>
+  <text x="76" y="1350" fill="#6C5B62" font-family="Arial,sans-serif" font-size="24" letter-spacing="4">DỰ ÁN · Ý TƯỞNG · THỰC HÀNH</text>
+  </g>
+</svg>
