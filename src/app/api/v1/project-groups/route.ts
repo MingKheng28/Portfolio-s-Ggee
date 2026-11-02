@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getPublicProjectGroups } from "@/features/projects/data/public-projects";
-import { safeDatabaseError } from "@/lib/supabase-rest";
+import { safeDatabaseError } from "@/lib/postgres";
 
 export const dynamic = "force-dynamic";
 

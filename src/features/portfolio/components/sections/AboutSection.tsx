@@ -106,7 +106,10 @@ export function AboutSection({ biography }: { biography?: string }) {
       section.style.setProperty("--journey-progress", String(trackProgress));
       track.style.setProperty("--track-offset", `${trackProgress * -75}%`);
       const fontSize = Number.parseFloat(window.getComputedStyle(narrative).fontSize) || 64;
-      const bandWidth = sticky.clientWidth * 0.6;
+      const bandStart = 1 / 7;
+      const bandProgressWidth = 5 / 7;
+      const bandEnd = bandStart + bandProgressWidth;
+      const bandWidth = sticky.clientWidth * bandProgressWidth;
       const edgeInset = fontSize * 0.8;
       const textTravel = Math.max(0, narrative.scrollWidth + edgeInset * 2 - bandWidth);
       narrative.style.setProperty(
@@ -138,7 +141,11 @@ export function AboutSection({ biography }: { biography?: string }) {
         const rect = letter.getBoundingClientRect();
         const horizontalProgress =
           (rect.left + rect.width / 2) / Math.max(1, window.innerWidth);
-        const curvePosition = clamp((horizontalProgress - 0.2) / 0.6, 0, 1);
+        const curvePosition = clamp(
+          (horizontalProgress - bandStart) / bandProgressWidth,
+          0,
+          1
+        );
         const wave = reducedMotion.matches
           ? 0
           : -Math.sin(Math.PI * 2 * waveCycles * curvePosition) * waveAmplitude;
@@ -146,12 +153,12 @@ export function AboutSection({ biography }: { biography?: string }) {
         const slope =
           (-amplitudePx * Math.PI * 2 * waveCycles *
             Math.cos(Math.PI * 2 * waveCycles * curvePosition)) /
-          Math.max(1, window.innerWidth * 0.6);
+          Math.max(1, window.innerWidth * bandProgressWidth);
         const angle = reducedMotion.matches ? 0 : (Math.atan(slope) * 180) / Math.PI;
         const fadeWidth = 0.09;
         const bandOpacity =
-          smoothstep((horizontalProgress - 0.2) / fadeWidth) *
-          smoothstep((0.8 - horizontalProgress) / fadeWidth);
+          smoothstep((horizontalProgress - bandStart) / fadeWidth) *
+          smoothstep((bandEnd - horizontalProgress) / fadeWidth);
         const revealOpacity = reducedMotion.matches
           ? 1
           : clamp(1 + (revealFront - curvePosition) / 0.08, 0, 1);

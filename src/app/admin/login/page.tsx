@@ -31,7 +31,7 @@ export default async function AdminLoginPage() {
         <div className="admin-login__form-heading">
           <p className="admin-kicker">ĐĂNG NHẬP</p>
           <h2>Chào mừng trở lại.</h2>
-          <p>Dùng tài khoản được cấu hình trong biến môi trường của dự án.</p>
+          <p>Đăng nhập bằng tên người dùng và mật khẩu quản trị từ môi trường server.</p>
         </div>
         <AdminLoginForm />
         <a className="admin-login__back" href="/">← Quay lại portfolio</a>

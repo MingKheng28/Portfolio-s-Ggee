@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { safeDatabaseError, supabaseRest } from "@/lib/supabase-rest";
+import { postgresQuery, safeDatabaseError } from "@/lib/postgres";
 
 export const dynamic = "force-dynamic";
 
@@ -61,11 +61,10 @@ export async function POST(request: Request) {
   });
 
   try {
-    await supabaseRest("contact_messages", {
-      method: "POST",
-      body: { sender_name: senderName, sender_email: senderEmail, subject: subject || null, message },
-      prefer: "return=minimal"
-    });
+    await postgresQuery(
+      "INSERT INTO contact_messages (sender_name, sender_email, subject, message) VALUES ($1, $2, $3, $4)",
+      [senderName, senderEmail, subject || null, message]
+    );
     return NextResponse.json({ accepted: true }, { status: 201 });
   } catch (error) {
     const result = safeDatabaseError(error);

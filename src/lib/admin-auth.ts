@@ -1,66 +1,57 @@
 import "server-only";
 
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, timingSafeEqual, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import {
-  getSupabaseAuthApiKey,
-  getSupabaseAuthUrl,
-  SupabaseConfigurationError
-} from "@/lib/supabase-rest";
 
 export const ADMIN_SESSION_COOKIE = "portfolio_admin_session";
-const SESSION_COOKIE_TTL = 60 * 60 * 24 * 30;
-const REFRESH_EARLY_SECONDS = 60;
+const SESSION_COOKIE_TTL = 60 * 60 * 8;
 
-export type SupabaseAdminUser = {
-  id: string;
-  email?: string;
-  app_metadata?: Record<string, unknown>;
-};
-
-export type SupabaseAdminSession = {
-  accessToken?: string;
-  refreshToken?: string;
+type EnvironmentAdminSession = {
+  kind: "environment-admin";
+  username: string;
+  credentialFingerprint: string;
   expiresAt: number;
-  authType?: "environment" | "supabase";
 };
 
 export type AdminPrincipal = {
+  /** Stable server-side identity label; it is never accepted from request data. */
   id: string;
-  email: string | null;
+  username: string;
+  email: null;
 };
 
 export type AdminAccessResult =
   | { status: "ok"; user: AdminPrincipal }
   | { status: "unauthenticated" | "forbidden" };
 
-type TokenResponse = {
-  access_token?: string;
-  refresh_token?: string;
-  expires_in?: number;
-  expires_at?: number;
-  user?: SupabaseAdminUser;
-};
-
 export type AdminAuthResult =
   | { ok: true; value: string; maxAge: number; user: AdminPrincipal }
-  | { ok: false; status: 401 | 403 | 503; code: string; message: string };
+  | { ok: false; status: 401 | 503; code: string; message: string };
 
 function getEncryptionKey() {
   const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 32) throw new SupabaseConfigurationError("AUTH_SECRET (at least 32 characters)");
+  if (!secret || secret.length < 32) throw new Error("AUTH_SECRET must contain at least 32 characters.");
   return createHash("sha256").update(secret).digest();
 }
 
-function encodeSession(session: SupabaseAdminSession) {
+function fingerprint(username: string, password: string) {
+  return createHash("sha256").update(`${username}\0${password}`).digest("base64url");
+}
+
+function safeEqual(left: string, right: string) {
+  const a = createHash("sha256").update(left).digest();
+  const b = createHash("sha256").update(right).digest();
+  return timingSafeEqual(a, b);
+}
+
+function encodeSession(session: EnvironmentAdminSession) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", getEncryptionKey(), iv);
   const encrypted = Buffer.concat([cipher.update(JSON.stringify(session), "utf8"), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return [iv, tag, encrypted].map((part) => part.toString("base64url")).join(".");
+  return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64url")).join(".");
 }
 
-function decodeSession(value: string | undefined): SupabaseAdminSession | null {
+function decodeSession(value: string | undefined): EnvironmentAdminSession | null {
   if (!value) return null;
   try {
     const [ivValue, tagValue, encryptedValue, ...rest] = value.split(".");
@@ -71,11 +62,10 @@ function decodeSession(value: string | undefined): SupabaseAdminSession | null {
       decipher.update(Buffer.from(encryptedValue, "base64url")),
       decipher.final()
     ]).toString("utf8");
-    const payload = JSON.parse(json) as Partial<SupabaseAdminSession>;
-    if (!Number.isSafeInteger(payload.expiresAt)) return null;
-    if (payload.authType === "environment") return payload as SupabaseAdminSession;
-    if (typeof payload.accessToken !== "string" || typeof payload.refreshToken !== "string") return null;
-    return { ...payload, authType: "supabase" } as SupabaseAdminSession;
+    const payload = JSON.parse(json) as Record<string, unknown>;
+    if (payload.kind !== "environment-admin" || typeof payload.username !== "string"
+      || typeof payload.credentialFingerprint !== "string" || !Number.isSafeInteger(payload.expiresAt)) return null;
+    return payload as unknown as EnvironmentAdminSession;
   } catch {
     return null;
   }
@@ -91,10 +81,25 @@ function cookieOptions(maxAge: number) {
   };
 }
 
-export function createAdminSession(session: SupabaseAdminSession) {
+function configuredCredentials() {
+  const username = process.env.ADMIN_USER?.trim();
+  const password = process.env.ADMIN_PASSWORD;
+  return username && username.length <= 200 && password ? { username, password } : null;
+}
+
+function principal(username: string): AdminPrincipal {
+  return { id: `environment-admin:${username}`, username, email: null };
+}
+
+function createAdminSession(username: string, password: string) {
   return {
-    value: encodeSession(session),
-    maxAge: session.authType === "environment" ? 60 * 60 * 8 : SESSION_COOKIE_TTL
+    value: encodeSession({
+      kind: "environment-admin",
+      username,
+      credentialFingerprint: fingerprint(username, password),
+      expiresAt: Math.floor(Date.now() / 1000) + SESSION_COOKIE_TTL
+    }),
+    maxAge: SESSION_COOKIE_TTL
   };
 }
 
@@ -102,207 +107,57 @@ export function clearAdminSessionCookie() {
   return { value: "", ...cookieOptions(0) };
 }
 
-async function fetchSupabaseUser(accessToken: string) {
-  const response = await fetch(getSupabaseAuthUrl("user"), {
-    headers: {
-      apikey: getSupabaseAuthApiKey(),
-      Authorization: `Bearer ${accessToken}`
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000)
-  });
-  if (!response.ok) return null;
-  return await response.json() as SupabaseAdminUser;
-}
-
-async function refreshSupabaseSession(refreshToken: string) {
-  const response = await fetch(getSupabaseAuthUrl("token?grant_type=refresh_token"), {
-    method: "POST",
-    headers: {
-      apikey: getSupabaseAuthApiKey(),
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000)
-  });
-  if (!response.ok) return null;
-  return await response.json() as TokenResponse;
-}
-
-function isAdminUser(user: SupabaseAdminUser) {
-  const metadata = user.app_metadata;
-  const roles = Array.isArray(metadata?.roles) ? metadata.roles : [];
-  return metadata?.role === "admin" || roles.includes("admin");
-}
-
-async function writeRefreshedCookie(session: SupabaseAdminSession) {
+async function readAdminAccess(): Promise<AdminAccessResult> {
   try {
+    const credentials = configuredCredentials();
+    if (!credentials) return { status: "unauthenticated" };
     const cookieStore = await cookies();
-    cookieStore.set(ADMIN_SESSION_COOKIE, encodeSession(session), cookieOptions(SESSION_COOKIE_TTL));
-  } catch {
-    // Server components are read-only; API routes refresh and write the cookie.
-  }
-}
-
-async function readAdminAccess(allowRefresh: boolean): Promise<AdminAccessResult> {
-  try {
-    const cookieStore = await cookies();
-    let session = decodeSession(cookieStore.get(ADMIN_SESSION_COOKIE)?.value);
-    if (!session) return { status: "unauthenticated" };
-
-    if (session.authType === "environment") {
-      const configured = process.env.ADMIN_USER && process.env.ADMIN_PASSWORD;
-      if (!configured || session.expiresAt <= Math.floor(Date.now() / 1000)) return { status: "unauthenticated" };
-      return { status: "ok", user: { id: "environment-admin", email: null } };
+    const session = decodeSession(cookieStore.get(ADMIN_SESSION_COOKIE)?.value);
+    if (!session || session.expiresAt <= Math.floor(Date.now() / 1000)) return { status: "unauthenticated" };
+    const configuredFingerprint = fingerprint(credentials.username, credentials.password);
+    if (!safeEqual(session.username, credentials.username)
+      || !safeEqual(session.credentialFingerprint, configuredFingerprint)) {
+      return { status: "unauthenticated" };
     }
-
-    let user: SupabaseAdminUser | null = null;
-    if (allowRefresh && session.refreshToken && session.expiresAt <= Math.floor(Date.now() / 1000) + REFRESH_EARLY_SECONDS) {
-      const renewed = await refreshSupabaseSession(session.refreshToken);
-      if (renewed?.access_token && renewed.refresh_token) {
-        session = {
-          accessToken: renewed.access_token,
-          refreshToken: renewed.refresh_token,
-          expiresAt: renewed.expires_at ?? Math.floor(Date.now() / 1000) + (renewed.expires_in ?? 3600)
-        };
-        user = renewed.user ?? null;
-        await writeRefreshedCookie(session);
-      }
-    }
-
-    if (!user && session.accessToken && session.expiresAt > Math.floor(Date.now() / 1000)) {
-      user = await fetchSupabaseUser(session.accessToken);
-    }
-    if (!user) return { status: "unauthenticated" };
-    if (!isAdminUser(user)) return { status: "forbidden" };
-    return { status: "ok", user: { id: user.id, email: user.email ?? null } };
+    return { status: "ok", user: principal(credentials.username) };
   } catch {
     return { status: "unauthenticated" };
   }
 }
 
 export async function hasAdminSession() {
-  return (await readAdminAccess(false)).status === "ok";
+  return (await readAdminAccess()).status === "ok";
 }
 
 export async function getAdminAccess() {
-  return readAdminAccess(true);
+  return readAdminAccess();
 }
 
-function constantTimeEqual(value: string, expected: string) {
-  const left = Buffer.from(value);
-  const right = Buffer.from(expected);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
-function signInWithEnvironmentCredentials(username: string, password: string): AdminAuthResult | null {
-  const expectedUsername = process.env.ADMIN_USER;
-  const expectedPassword = process.env.ADMIN_PASSWORD;
-  if (!expectedUsername && !expectedPassword) return null;
-  if (!expectedUsername || !expectedPassword) {
-    return { ok: false, status: 503, code: "ADMIN_NOT_CONFIGURED", message: "Cần cấu hình ADMIN_USER và ADMIN_PASSWORD trong .env." };
+export async function authenticateAdmin(username: string, password: string): Promise<AdminAuthResult> {
+  const credentials = configuredCredentials();
+  if (!credentials) {
+    return { ok: false, status: 503, code: "AUTH_NOT_CONFIGURED", message: "Cần cấu hình ADMIN_USER và ADMIN_PASSWORD ở server." };
   }
 
-  const usernameMatches = constantTimeEqual(username, expectedUsername);
-  const passwordMatches = constantTimeEqual(password, expectedPassword);
+  const usernameMatches = safeEqual(username.trim(), credentials.username);
+  const passwordMatches = safeEqual(password, credentials.password);
   if (!usernameMatches || !passwordMatches) {
     return { ok: false, status: 401, code: "INVALID_CREDENTIALS", message: "Tên đăng nhập hoặc mật khẩu không đúng." };
   }
 
   try {
-    const maxAge = 60 * 60 * 8;
-    const session = createAdminSession({
-      authType: "environment",
-      expiresAt: Math.floor(Date.now() / 1000) + maxAge
-    });
-    return { ok: true, value: session.value, maxAge: session.maxAge, user: { id: "environment-admin", email: null } };
-  } catch {
-    return { ok: false, status: 503, code: "AUTH_NOT_CONFIGURED", message: "Cần cấu hình AUTH_SECRET tối thiểu 32 ký tự." };
-  }
-}
-
-export async function authenticateAdmin(username: string, password: string): Promise<AdminAuthResult> {
-  const environmentResult = signInWithEnvironmentCredentials(username, password);
-  if (environmentResult) return environmentResult;
-  return signInAdmin(username, password);
-}
-
-export async function signInAdmin(email: string, password: string): Promise<AdminAuthResult> {
-  let response: Response;
-  try {
-    response = await fetch(getSupabaseAuthUrl("token?grant_type=password"), {
-      method: "POST",
-      headers: {
-        apikey: getSupabaseAuthApiKey(),
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ email: email.trim(), password }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(8_000)
-    });
-  } catch {
-    return { ok: false, status: 503, code: "AUTH_UNAVAILABLE", message: "Không thể kết nối dịch vụ đăng nhập." };
-  }
-
-  if (response.status === 400 || response.status === 401) {
-    return { ok: false, status: 401, code: "INVALID_CREDENTIALS", message: "Email hoặc mật khẩu không đúng." };
-  }
-  if (!response.ok) {
-    return { ok: false, status: 503, code: "AUTH_UNAVAILABLE", message: "Dịch vụ đăng nhập chưa sẵn sàng." };
-  }
-
-  const payload = await response.json() as TokenResponse;
-  if (!payload.access_token || !payload.refresh_token || !payload.user) {
-    return { ok: false, status: 503, code: "INVALID_AUTH_RESPONSE", message: "Dịch vụ đăng nhập trả về phiên không hợp lệ." };
-  }
-  if (!isAdminUser(payload.user)) {
-    return { ok: false, status: 403, code: "ADMIN_ROLE_REQUIRED", message: "Tài khoản này chưa được cấp quyền quản trị." };
-  }
-
-  try {
-    const session = {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token,
-      expiresAt: payload.expires_at ?? Math.floor(Date.now() / 1000) + (payload.expires_in ?? 3600)
-    };
-    const cookie = createAdminSession(session);
-    return {
-      ok: true,
-      value: cookie.value,
-      maxAge: cookie.maxAge,
-      user: { id: payload.user.id, email: payload.user.email ?? null }
-    };
+    const cookie = createAdminSession(credentials.username, credentials.password);
+    return { ok: true, value: cookie.value, maxAge: cookie.maxAge, user: principal(credentials.username) };
   } catch {
     return { ok: false, status: 503, code: "AUTH_NOT_CONFIGURED", message: "Cần cấu hình AUTH_SECRET tối thiểu 32 ký tự." };
   }
 }
 
 export async function signOutAdmin() {
-  try {
-    const cookieStore = await cookies();
-    const session = decodeSession(cookieStore.get(ADMIN_SESSION_COOKIE)?.value);
-    if (session?.authType !== "environment" && session?.accessToken) {
-      await fetch(getSupabaseAuthUrl("logout?scope=local"), {
-        method: "POST",
-        headers: {
-          apikey: getSupabaseAuthApiKey(),
-          Authorization: `Bearer ${session.accessToken}`
-        },
-        cache: "no-store",
-        signal: AbortSignal.timeout(5_000)
-      });
-    }
-  } catch {
-    // Always clear the local encrypted cookie, even when Auth is unreachable.
-  }
+  // Credential-based sessions have no upstream token to revoke. Clearing the encrypted
+  // HttpOnly cookie ends the session; changing either credential invalidates old cookies.
 }
 
 export function adminSessionCookieOptions(maxAge: number) {
   return cookieOptions(maxAge);
-}
-
-export function adminAuthConfigurationError(error: unknown) {
-  if (error instanceof SupabaseConfigurationError) return error.missingSetting;
-  return null;
 }

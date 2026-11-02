@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
 
 type Row = Record<string, unknown>;
 type ResourceKey = "profile" | "settings" | "projects" | "project-groups" | "skills" | "services" | "process-steps" | "experiences" | "social-links" | "faqs" | "messages" | "media";
+type FieldType = "text" | "email" | "url" | "textarea" | "number" | "date" | "checkbox" | "project-status" | "message-status";
 
 const editableFields: Record<ResourceKey, string[]> = {
   profile: ["full_name", "display_name", "headline", "intro", "biography", "email", "location", "availability", "seo_title", "seo_description"],
@@ -16,7 +17,7 @@ const editableFields: Record<ResourceKey, string[]> = {
   experiences: ["organization", "role", "description", "started_on", "ended_on", "sort_order", "is_public"],
   "social-links": ["label", "url", "sort_order", "is_public"],
   faqs: ["question", "answer", "sort_order", "is_public"],
-  messages: ["status", "read_at", "replied_at"],
+  messages: ["status"],
   media: []
 };
 
@@ -41,14 +42,56 @@ const titles: Partial<Record<ResourceKey, string[]>> = {
 };
 
 const resourceLabels: Record<ResourceKey, string> = {
-  profile: "Hồ sơ", settings: "Cài đặt trang", projects: "Dự án", "project-groups": "Nhóm dự án",
+  profile: "Hồ sơ cá nhân", settings: "Nội dung đầu trang", projects: "Dự án", "project-groups": "Nhóm dự án",
   skills: "Kỹ năng", services: "Dịch vụ", "process-steps": "Quy trình", experiences: "Kinh nghiệm",
   "social-links": "Liên kết mạng xã hội", faqs: "Câu hỏi thường gặp", messages: "Tin nhắn liên hệ", media: "Tệp media"
 };
 
+const fieldLabels: Record<string, string> = {
+  full_name: "Họ tên đầy đủ", display_name: "Tên hiển thị", headline: "Tiêu đề cá nhân", intro: "Giới thiệu ngắn",
+  biography: "Giới thiệu chi tiết", email: "Email liên hệ", location: "Địa điểm", availability: "Trạng thái nhận dự án",
+  seo_title: "Tiêu đề tìm kiếm", seo_description: "Mô tả tìm kiếm", hero_eyebrow: "Nhãn đầu trang", hero_title: "Tiêu đề chính",
+  hero_emphasis: "Dòng nhấn mạnh", work_intro: "Giới thiệu dự án", services_intro: "Giới thiệu dịch vụ", contact_intro: "Lời mời liên hệ",
+  slug: "Đường dẫn", title: "Tiêu đề", subtitle: "Tiêu đề phụ", summary: "Tóm tắt", description: "Mô tả",
+  challenge: "Thách thức", approach: "Cách tiếp cận", outcome: "Kết quả", client_name: "Khách hàng",
+  role: "Vai trò", year: "Năm", project_url: "Liên kết dự án", repository_url: "Kho mã nguồn", cover_asset_id: "ID ảnh bìa",
+  status: "Trạng thái", featured: "Dự án nổi bật", sort_order: "Thứ tự hiển thị", group_id: "Nhóm dự án", item_type: "Loại nội dung",
+  name: "Tên", category: "Danh mục", detail: "Chi tiết", organization: "Tổ chức", started_on: "Ngày bắt đầu",
+  ended_on: "Ngày kết thúc", label: "Tên liên kết", url: "Địa chỉ liên kết", question: "Câu hỏi", answer: "Trả lời",
+  is_public: "Hiển thị trên trang", read_at: "Đã đọc lúc", replied_at: "Đã phản hồi lúc"
+};
+
+const textareaFields = new Set(["intro", "biography", "seo_description", "work_intro", "services_intro", "contact_intro", "summary", "description", "challenge", "approach", "outcome", "detail", "answer"]);
+const dateFields = new Set(["started_on", "ended_on"]);
+const numberFields = new Set(["sort_order", "year"]);
+const booleanFields = new Set(["featured", "is_public"]);
+const requiredFields: Partial<Record<ResourceKey, string[]>> = {
+  profile: ["full_name", "display_name", "email"],
+  projects: ["slug", "title"],
+  "project-groups": ["slug", "name"],
+  skills: ["name"],
+  services: ["title"],
+  "process-steps": ["title"],
+  experiences: ["organization", "role", "started_on"],
+  "social-links": ["label", "url"],
+  faqs: ["question", "answer"]
+};
+
+function fieldType(resource: ResourceKey, field: string): FieldType {
+  if (booleanFields.has(field)) return "checkbox";
+  if (numberFields.has(field)) return "number";
+  if (dateFields.has(field)) return "date";
+  if (textareaFields.has(field)) return "textarea";
+  if (field === "email") return "email";
+  if (["url", "project_url", "repository_url"].includes(field)) return "url";
+  if (resource === "messages" && field === "status") return "message-status";
+  if (resource === "projects" && field === "status") return "project-status";
+  return "text";
+}
+
 function editableDraft(resource: ResourceKey, row: Row, projectGroupsEnabled: boolean) {
   const fields = editableFields[resource].filter((field) => projectGroupsEnabled || !["group_id", "item_type"].includes(field));
-  return Object.fromEntries(fields.map((field) => [field, row[field] ?? null]));
+  return Object.fromEntries(fields.map((field) => [field, booleanFields.has(field) ? row[field] === true : dateFields.has(field) && row[field] == null ? null : row[field] ?? ""]));
 }
 
 function newDraft(resource: ResourceKey, projectGroupsEnabled: boolean) {
@@ -66,7 +109,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState<Row | null>(null);
   const [isNew, setIsNew] = useState(false);
-  const [editor, setEditor] = useState("{}");
+  const [draft, setDraft] = useState<Row>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -75,7 +118,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
   const readOnly = resource === "media";
   const singleton = resource === "profile" || resource === "settings";
   const canCreate = !readOnly && resource !== "messages" && (!singleton || rows.length === 0);
-  const canDelete = !readOnly && !singleton && resource !== "messages";
+  const canDelete = (!readOnly && !singleton && resource !== "messages") || (resource === "media" && Boolean(selected?.id));
   const resourceUrl = `/api/admin/${resource}`;
 
   const load = useCallback(async (preferredId?: unknown) => {
@@ -95,7 +138,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
         : result[0] ?? null;
       setSelected(nextSelected);
       setIsNew(false);
-      setEditor(JSON.stringify(nextSelected ? editableDraft(resource, nextSelected, nextProjectGroupsEnabled) : newDraft(resource, nextProjectGroupsEnabled), null, 2));
+      setDraft(nextSelected ? editableDraft(resource, nextSelected, nextProjectGroupsEnabled) : newDraft(resource, nextProjectGroupsEnabled));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không tải được dữ liệu.");
       setRows([]);
@@ -113,7 +156,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
     setSelected(row);
     setIsNew(false);
     setNotice("");
-    setEditor(JSON.stringify(editableDraft(resource, row, projectGroupsEnabled), null, 2));
+    setDraft(editableDraft(resource, row, projectGroupsEnabled));
   }
 
   function startNew() {
@@ -121,22 +164,22 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
     setIsNew(true);
     setNotice("");
     setError("");
-    setEditor(JSON.stringify(newDraft(resource, projectGroupsEnabled), null, 2));
+    setDraft(newDraft(resource, projectGroupsEnabled));
   }
 
   async function save() {
     setSaving(true);
     setError("");
     setNotice("");
-    let body: unknown;
-    try {
-      body = JSON.parse(editor);
-    } catch {
-      setError("JSON chưa hợp lệ. Kiểm tra dấu ngoặc và dấu phẩy rồi thử lại.");
+    const missing = (isNew ? requiredFields[resource] ?? [] : []).find((field) => {
+      const value = draft[field];
+      return value === undefined || value === null || value === "";
+    });
+    if (missing) {
+      setError(`Hãy nhập ${fieldLabels[missing] ?? missing} trước khi lưu.`);
       setSaving(false);
       return;
     }
-
     const target = singleton ? resourceUrl : selected?.id ? `${resourceUrl}/${encodeURIComponent(String(selected.id))}` : resourceUrl;
     const method = isNew ? "POST" : "PATCH";
 
@@ -144,7 +187,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
       const response = await fetch(target, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify(draft)
       });
       const payload = response.status === 204 ? {} : await response.json();
       if (!response.ok) throw new Error(payload.error?.message ?? "Không lưu được dữ liệu.");
@@ -208,6 +251,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
               onClick={() => choose(row)}
               type="button"
             >
+              {resource === "media" && <img className="admin-resource__thumb" src={`/api/admin/media/${encodeURIComponent(String(row.id))}`} alt="" loading="lazy" />}
               <span className="admin-resource__row-copy"><strong>{rowLabel(resource, row, index)}</strong><small>{String(row.status ?? (row.is_public === false ? "Ẩn" : "Đang quản lý"))}</small></span>
               <span aria-hidden="true">↗</span>
             </button>
@@ -221,27 +265,46 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
             <p className="admin-kicker">{isNew ? "MỤC MỚI" : selected ? "ĐANG CHỈNH SỬA" : "CHI TIẾT"}</p>
             <h2>{isNew ? "Tạo nội dung" : selected ? rowLabel(resource, selected, 0) : "Chọn một mục"}</h2>
           </div>
-          <span className="admin-resource__id">{selected?.id ? `ID · ${String(selected.id).slice(0, 8)}` : singleton ? "BẢN GHI ĐƠN" : "JSON"}</span>
+          <span className="admin-resource__id">{selected?.id ? `ID · ${String(selected.id).slice(0, 8)}` : singleton ? "BẢN GHI ĐƠN" : "NỘI DUNG"}</span>
         </div>
 
-        {readOnly && <div className="admin-inline-note">Tệp đang ở chế độ xem. API upload cần cấu hình bucket Storage trước khi bật ghi.</div>}
+        {readOnly && <div className="admin-inline-note">Thư viện ảnh dùng cho dự án và thẻ lanyard. Tải ảnh lên từ trình chỉnh sửa của từng nội dung; ảnh đang được dùng sẽ được bảo vệ khỏi xóa.</div>}
         {resource === "messages" && selected && (
           <div className="admin-message-preview">
             <p><strong>{String(selected.sender_name ?? "Người gửi chưa rõ")}</strong><span>{String(selected.sender_email ?? "")}</span></p>
+            {typeof selected.subject === "string" && <p><strong>{selected.subject}</strong></p>}
             <p>{String(selected.message ?? "")}</p>
           </div>
         )}
 
-        <label className="admin-json-label" htmlFor="admin-resource-json">Payload có thể chỉnh sửa</label>
-        <textarea
-          className="admin-json-editor"
-          disabled={readOnly || (!selected && !isNew)}
-          id="admin-resource-json"
-          onChange={(event) => setEditor(event.target.value)}
-          spellCheck={false}
-          value={editor}
-        />
-        <p className="admin-resource__hint">Các trường chỉ đọc như ID và thời điểm tạo sẽ được server bỏ qua. Luôn kiểm tra lại nội dung trước khi lưu.</p>
+        {resource === "media" && selected?.id ? (
+          <div className="admin-media-detail">
+            <img src={`/api/admin/media/${encodeURIComponent(String(selected.id))}`} alt={String(selected.alt_text ?? "Ảnh trong thư viện")} />
+            <div><strong>{String(selected.storage_key ?? "Tệp ảnh")}</strong><span>{String(selected.mime_type ?? "image")}{selected.byte_size ? ` · ${Math.ceil(Number(selected.byte_size) / 1024)} KB` : ""}</span><small>{String(selected.alt_text ?? "Chưa có alt text")}</small></div>
+          </div>
+        ) : null}
+
+        {resource !== "media" && (selected || isNew) && (
+          <div className="admin-fields">
+            {editableFields[resource].filter((field) => projectGroupsEnabled || !["group_id", "item_type"].includes(field)).map((field) => {
+              const type = fieldType(resource, field);
+              const value = draft[field];
+              if (type === "checkbox") return <label className="admin-field-check" key={field}><input checked={value === true} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.checked }))} type="checkbox" /><span>{fieldLabels[field] ?? field}</span></label>;
+              if (type === "message-status" || type === "project-status") {
+                const choices: [string, string][] = type === "message-status" ? [["new", "Mới"], ["read", "Đã xem"], ["replied", "Đã phản hồi"], ["archived", "Đã lưu trữ"]] : [["draft", "Bản nháp"], ["archived", "Đã lưu trữ"]];
+                return <label key={field}>{fieldLabels[field] ?? field}<select onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} value={String(value ?? "new")}>{choices.map(([option, label]) => <option key={option} value={option}>{label}</option>)}</select></label>;
+              }
+              const normalized = type === "date" ? String(value ?? "").slice(0, 10) : String(value ?? "");
+              const inputId = `admin-${resource}-${field}`;
+              const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft((current) => ({ ...current, [field]: type === "date" && !event.target.value ? null : type === "number" ? Number(event.target.value) : event.target.value }));
+              return <label className={type === "textarea" ? "is-wide" : undefined} htmlFor={inputId} key={field}>{fieldLabels[field] ?? field}
+                {type === "textarea" ? <textarea id={inputId} onChange={onChange} rows={4} value={normalized} /> : <input id={inputId} maxLength={field === "email" ? 320 : field === "slug" ? 120 : field === "url" || field.endsWith("_url") ? 2048 : undefined} min={type === "number" ? 0 : undefined} onChange={onChange} type={type} value={normalized} />}
+              </label>;
+            })}
+          </div>
+        )}
+        {resource === "media" && <p className="admin-resource__hint">Gỡ ảnh khỏi thẻ hoặc dự án trước khi xóa tệp khỏi thư viện.</p>}
+        {resource !== "media" && <p className="admin-resource__hint">Các trường hiển thị trên portfolio được lưu trực tiếp vào database và API nội dung.</p>}
 
         {error && <p className="admin-form-error" role="alert">{error}</p>}
         {notice && <p className="admin-form-success" role="status">{notice}</p>}

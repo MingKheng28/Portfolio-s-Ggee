@@ -8,10 +8,11 @@ import { FaqSection } from "@/features/portfolio/components/sections/FaqSection"
 import { HeroSection } from "@/features/portfolio/components/sections/HeroSection";
 import { ProcessSection } from "@/features/portfolio/components/sections/ProcessSection";
 import { ServicesSection } from "@/features/portfolio/components/sections/ServicesSection";
-import { DecorativeParallax } from "@/features/portfolio/components/visual/DecorativeParallax";
 import { VisualInterlude } from "@/features/portfolio/components/sections/VisualInterlude";
 import { ProjectsSection } from "@/features/projects/components/ProjectsSection";
 import { getPortfolioContent } from "@/features/portfolio/data/portfolio";
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const content = await getPortfolioContent();
@@ -20,11 +21,10 @@ export default async function HomePage() {
     <>
       <SiteHeader overlay />
       <main id="main-content">
-        <HeroSection profile={content.profile} presentation={content.presentation} />
-        <DecorativeParallax />
+        <HeroSection profile={content.profile} presentation={content.presentation} lanyard={content.lanyard} />
         <AboutSection biography={content.profile.biography} />
         <div className="content-wrap">
-          <ProjectsSection projects={content.projects} />
+          <ProjectsSection projects={content.projects} intro={content.presentation?.workIntro} />
           <CapabilitiesSection capabilities={content.capabilities} />
           <ServicesSection services={content.services} presentation={content.presentation} />
           <ProcessSection steps={content.processSteps} />

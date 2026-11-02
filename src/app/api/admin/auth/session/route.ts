@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const access = await requireAdminApiUser();
   if (access instanceof Response) return access;
-  return NextResponse.json({ authenticated: true, user: { email: access.email } }, {
+  return NextResponse.json({ authenticated: true, user: { username: access.username, role: "admin" } }, {
     headers: { "Cache-Control": "no-store" }
   });
 }

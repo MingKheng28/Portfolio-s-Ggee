@@ -7,7 +7,6 @@ type LanyardStageProps = {
   frontImage: string;
   backImage: string;
   strapImage: string;
-  portraitImage?: string;
 };
 
 const Lanyard = dynamic(() => import("./Lanyard"), {
@@ -15,18 +14,17 @@ const Lanyard = dynamic(() => import("./Lanyard"), {
   loading: () => <div className="lanyard-stage__loading" aria-hidden="true" />
 });
 
-export function LanyardStage({ frontImage, backImage, strapImage, portraitImage }: LanyardStageProps) {
+export function LanyardStage({ frontImage, backImage, strapImage }: LanyardStageProps) {
   return (
     <div
       className="lanyard-stage"
       role="group"
-      aria-label="Thẻ portfolio trên dây đeo burgundy"
+      aria-label="Thẻ portfolio trên dây đeo đỏ Văn Lang"
       aria-describedby="lanyard-hint"
     >
       <Lanyard
         frontImage={frontImage}
         backImage={backImage}
-        portraitImage={portraitImage}
         strapImage={strapImage}
         imageFit="cover"
         cardColor="#FAF7F3"
@@ -59,17 +57,6 @@ export function LanyardStage({ frontImage, backImage, strapImage, portraitImage 
             height={1624}
             priority
           />
-          {portraitImage && (
-            <Image
-              className="lanyard-stage__fallback-portrait"
-              src={portraitImage}
-              alt=""
-              width={264}
-              height={298}
-              sizes="(max-width: 760px) 10vw, 84px"
-              priority
-            />
-          )}
         </div>
       </div>
       <p className="lanyard-stage__hint" id="lanyard-hint">Kéo thẻ để xoay · Lên / xuống để đổi lớp</p>

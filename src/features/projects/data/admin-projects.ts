@@ -1,6 +1,6 @@
 import "server-only";
 
-import { supabaseRest } from "@/lib/supabase-rest";
+import { postgresQuery } from "@/lib/postgres";
 import type { ProjectItemType, ProjectLocale } from "@/features/projects/model";
 
 type Row = Record<string, unknown>;
@@ -46,6 +46,7 @@ export type AdminProject = {
     rightsStatus: "unverified" | "approved";
     rightsNote: string | null;
     rightsApprovedBy: string | null;
+    rightsApprovedByLabel: string | null;
     rightsApprovedAt: string | null;
   } | null;
   media: Array<{
@@ -60,6 +61,13 @@ export type AdminProject = {
   }>;
   skills: Array<{ id: string; name: string; category: string | null }>;
 };
+
+export class InvalidAdminCursorError extends Error {
+  constructor() {
+    super("Invalid admin cursor.");
+    this.name = "InvalidAdminCursorError";
+  }
+}
 
 const projectColumns = [
   "id", "slug", "title", "subtitle", "summary", "description", "challenge", "approach", "outcome",
@@ -100,10 +108,6 @@ function mapTranslation(row?: Row): Translation {
     seoTitle: nullableString(row?.seo_title),
     seoDescription: nullableString(row?.seo_description)
   };
-}
-
-function rowsForIn(values: string[]) {
-  return `(${values.map((value) => `"${value}"`).join(",")})`;
 }
 
 function toAdminProject(row: Row, translations: Row[], groupTranslations: Row[], mediaRows: Row[], mediaTranslations: Row[], skillRows: Row[]): AdminProject {
@@ -192,11 +196,13 @@ function toAdminProject(row: Row, translations: Row[], groupTranslations: Row[],
       rightsStatus: artwork.rights_status === "approved" ? "approved" : "unverified",
       rightsNote: nullableString(artwork.rights_note),
       rightsApprovedBy: nullableString(artwork.rights_approved_by),
+      rightsApprovedByLabel: nullableString(artwork.rights_approved_by_label),
       rightsApprovedAt: nullableString(artwork.rights_approved_at)
     } : row.item_type === "product" ? {
       medium: null, technique: null, support: null, widthCm: null, heightCm: null,
       seriesName: null, createdYear: null, orientation: null,
-      rightsStatus: "unverified", rightsNote: null, rightsApprovedBy: null, rightsApprovedAt: null
+      rightsStatus: "unverified", rightsNote: null, rightsApprovedBy: null,
+      rightsApprovedByLabel: null, rightsApprovedAt: null
     } : null,
     media,
     skills: skillRows.filter((item) => item.project_id === row.id).flatMap((item) => {
@@ -214,31 +220,37 @@ async function loadRelated(projectRows: Row[]) {
   }).filter(Boolean))];
 
   if (!projectIds.length) return { translations: [], groups: [], media: [], mediaTranslations: [], skills: [] };
-  const projectIn = rowsForIn(projectIds);
-  const groupIn = rowsForIn(groupIds);
   const [translationRows, groupRows, mediaRows, skillRows] = await Promise.all([
-    supabaseRest<Row[]>(`project_translations?select=project_id,locale,title,subtitle,summary,description,challenge,approach,outcome,seo_title,seo_description&project_id=in.${projectIn}`),
-    groupIds.length ? supabaseRest<Row[]>(`project_group_translations?select=group_id,locale,name,description&group_id=in.${groupIn}`) : Promise.resolve({ data: [] as Row[] }),
-    supabaseRest<Row[]>(`project_media?select=project_id,asset_id,caption,sort_order,media_assets(id,mime_type,byte_size,width,height,alt_text)&project_id=in.${projectIn}&order=sort_order.asc,asset_id.asc`),
-    supabaseRest<Row[]>(`project_skills?select=project_id,skill_id,skills(id,name,category,sort_order)&project_id=in.${projectIn}`)
+    postgresQuery<Row>("SELECT project_id, locale, title, subtitle, summary, description, challenge, approach, outcome, seo_title, seo_description FROM project_translations WHERE project_id = ANY($1::uuid[])", [projectIds]),
+    groupIds.length
+      ? postgresQuery<Row>("SELECT group_id, locale, name, description FROM project_group_translations WHERE group_id = ANY($1::uuid[])", [groupIds])
+      : Promise.resolve({ rows: [] as Row[] }),
+    postgresQuery<Row>(`SELECT pm.project_id, pm.asset_id, pm.caption, pm.sort_order,
+        to_jsonb(ma) AS media_assets
+      FROM project_media pm JOIN media_assets ma ON ma.id = pm.asset_id
+      WHERE pm.project_id = ANY($1::uuid[]) ORDER BY pm.sort_order, pm.asset_id`, [projectIds]),
+    postgresQuery<Row>(`SELECT ps.project_id, ps.skill_id,
+        jsonb_build_object('id', s.id, 'name', s.name, 'category', s.category, 'sort_order', s.sort_order) AS skills
+      FROM project_skills ps JOIN skills s ON s.id = ps.skill_id
+      WHERE ps.project_id = ANY($1::uuid[])`, [projectIds])
   ]);
 
-  const media = mediaRows.data ?? [];
+  const media = mediaRows.rows;
   const assetIds = [...new Set(media.map((row) => string(row.asset_id)).filter(Boolean))];
-  const mediaIn = rowsForIn(assetIds);
-  const mediaTranslationRows = assetIds.length ? await supabaseRest<Row[]>(
-    `media_asset_translations?select=asset_id,locale,alt_text&asset_id=in.${mediaIn}`
-  ) : { data: [] as Row[] };
-  const projectMediaTranslationRows = assetIds.length ? await supabaseRest<Row[]>(
-    `project_media_translations?select=project_id,asset_id,locale,caption&project_id=in.${projectIn}&asset_id=in.${mediaIn}`
-  ) : { data: [] as Row[] };
+  const mediaTranslationRows = assetIds.length ? await postgresQuery<Row>(
+    "SELECT asset_id, locale, alt_text FROM media_asset_translations WHERE asset_id = ANY($1::uuid[])", [assetIds]
+  ) : { rows: [] as Row[] };
+  const projectMediaTranslationRows = assetIds.length ? await postgresQuery<Row>(
+    "SELECT project_id, asset_id, locale, caption FROM project_media_translations WHERE project_id = ANY($1::uuid[]) AND asset_id = ANY($2::uuid[])",
+    [projectIds, assetIds]
+  ) : { rows: [] as Row[] };
 
   return {
-    translations: translationRows.data ?? [],
-    groups: groupRows.data ?? [],
+    translations: translationRows.rows,
+    groups: groupRows.rows,
     media,
-    mediaTranslations: [...(mediaTranslationRows.data ?? []), ...(projectMediaTranslationRows.data ?? [])],
-    skills: skillRows.data ?? []
+    mediaTranslations: [...mediaTranslationRows.rows, ...projectMediaTranslationRows.rows],
+    skills: skillRows.rows
   };
 }
 
@@ -246,10 +258,13 @@ function cursorDecode(cursor: string | null | undefined) {
   if (!cursor) return null;
   try {
     const value = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as { updatedAt?: string; id?: string };
-    if (!value.updatedAt || Number.isNaN(Date.parse(value.updatedAt)) || !value.id || !/^[0-9a-f-]{36}$/i.test(value.id)) return null;
+    if (!value.updatedAt || Number.isNaN(Date.parse(value.updatedAt)) || !value.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id)) {
+      throw new InvalidAdminCursorError();
+    }
     return value;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof InvalidAdminCursorError) throw error;
+    throw new InvalidAdminCursorError();
   }
 }
 
@@ -266,27 +281,44 @@ export async function listAdminProjects(filters: {
   limit: number;
   cursor?: string | null;
 }) {
-  const search = new URLSearchParams();
-  const groupJoin = filters.group ? "group:project_groups!inner(id,slug,name,description)" : "group:project_groups(id,slug,name,description)";
-  search.set("select", `${projectColumns},${groupJoin},artwork:project_artwork_details(*)`);
-  search.set("order", "updated_at.desc,id.asc");
-  search.set("limit", String(filters.limit + 1));
-  search.set("Prefer", "count=exact");
-  if (filters.itemType) search.set("item_type", `eq.${filters.itemType}`);
-  if (filters.status) search.set("status", `eq.${filters.status}`);
-  if (filters.featured !== undefined) search.set("featured", `eq.${filters.featured}`);
-  if (filters.group) search.set("group.slug", `eq.${filters.group}`);
+  const values: unknown[] = [];
+  const conditions: string[] = [];
+  const add = (condition: (position: number) => string, value: unknown) => {
+    values.push(value);
+    conditions.push(condition(values.length));
+  };
+  if (filters.itemType) add((n) => `p.item_type = $${n}`, filters.itemType);
+  if (filters.status) add((n) => `p.status = $${n}`, filters.status);
+  if (filters.featured !== undefined) add((n) => `p.featured = $${n}`, filters.featured);
+  if (filters.group) add((n) => `EXISTS (SELECT 1 FROM project_groups gf WHERE gf.id = p.group_id AND gf.slug = $${n})`, filters.group);
   const q = filters.query?.trim().replace(/[,*()\\]/g, " ").replace(/\s+/g, " ").slice(0, 120);
-  if (q) search.set("or", `(title.ilike.*${q}*,slug.ilike.*${q}*,summary.ilike.*${q}*)`);
+  if (q) {
+    const position = values.length + 1;
+    const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+    values.push(pattern);
+    conditions.push(`(p.title ILIKE $${position} ESCAPE E'\\\\' OR p.slug ILIKE $${position} ESCAPE E'\\\\' OR p.summary ILIKE $${position} ESCAPE E'\\\\' OR EXISTS (SELECT 1 FROM project_translations pt WHERE pt.project_id = p.id AND (pt.title ILIKE $${position} ESCAPE E'\\\\' OR pt.summary ILIKE $${position} ESCAPE E'\\\\')))`);
+  }
+  const countValues = [...values];
+  const countWhere = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const cursor = cursorDecode(filters.cursor);
-  if (filters.cursor && !cursor) throw new Error("INVALID_ADMIN_CURSOR");
-  if (cursor) search.set("or", `(updated_at.lt.${cursor.updatedAt},and(updated_at.eq.${cursor.updatedAt},id.gt.${cursor.id}))`);
-
-  const result = await supabaseRest<Row[]>(`projects?${search.toString()}`, {
-    range: `0-${filters.limit}`,
-    prefer: "count=exact"
-  });
-  const rows = result.data ?? [];
+  if (cursor) {
+    const updatedAt = values.length + 1;
+    const id = values.length + 2;
+    values.push(cursor.updatedAt, cursor.id);
+    conditions.push(`(p.updated_at < $${updatedAt}::timestamptz OR (p.updated_at = $${updatedAt}::timestamptz AND p.id > $${id}::uuid))`);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const countResult = await postgresQuery<{ total: string }>(`SELECT count(*)::text AS total FROM projects p ${countWhere}`, countValues);
+  const pageValues = [...values, filters.limit + 1];
+  const rowsResult = await postgresQuery<Row>(`SELECT p.${projectColumns.split(",").join(", p.")},
+      to_jsonb(g) AS "group", to_jsonb(a) AS artwork
+    FROM projects p
+    LEFT JOIN project_groups g ON g.id = p.group_id
+    LEFT JOIN project_artwork_details a ON a.project_id = p.id
+    ${where}
+    ORDER BY p.updated_at DESC, p.id ASC
+    LIMIT $${pageValues.length}`, pageValues);
+  const rows = rowsResult.rows;
   const hasMore = rows.length > filters.limit;
   const pageRows = hasMore ? rows.slice(0, filters.limit) : rows;
   const related = await loadRelated(pageRows);
@@ -298,17 +330,20 @@ export async function listAdminProjects(filters: {
     data,
     pagination: {
       limit: filters.limit,
-      total: result.count ?? data.length,
+      total: Number(countResult.rows[0]?.total ?? data.length),
       nextCursor: hasMore && pageRows.length ? cursorEncode(pageRows[pageRows.length - 1]) : null
     }
   };
 }
 
 export async function getAdminProjectById(id: string): Promise<AdminProject | null> {
-  const result = await supabaseRest<Row[]>(
-    `projects?select=${projectColumns},group:project_groups!projects_group_id_fk(id,slug,name,description),artwork:project_artwork_details(*)&id=eq.${encodeURIComponent(id)}&limit=1`
-  );
-  const row = result.data?.[0];
+  const result = await postgresQuery<Row>(`SELECT p.${projectColumns.split(",").join(", p.")},
+      to_jsonb(g) AS "group", to_jsonb(a) AS artwork
+    FROM projects p
+    LEFT JOIN project_groups g ON g.id = p.group_id
+    LEFT JOIN project_artwork_details a ON a.project_id = p.id
+    WHERE p.id = $1::uuid LIMIT 1`, [id]);
+  const row = result.rows[0];
   if (!row) return null;
   const related = await loadRelated([row]);
   return toAdminProject(row, related.translations, related.groups, related.media, related.mediaTranslations, related.skills);

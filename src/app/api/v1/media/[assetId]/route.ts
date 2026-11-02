@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { supabaseRest, supabaseStorageFetch } from "@/lib/supabase-rest";
+import { postgresQuery } from "@/lib/postgres";
+import { supabaseStorageFetch } from "@/lib/supabase-rest";
+import { apiFailureResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +17,11 @@ type AssetRow = {
 };
 
 const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-const bucketName = () => process.env.PORTFOLIO_STORAGE_BUCKET || "portfolio-private";
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const bucketName = () => "portfolio-private";
 
 function notFound() {
-  return NextResponse.json({ error: { code: "NOT_FOUND", message: "Không tìm thấy hình ảnh." } }, { status: 404 });
+  return apiFailureResponse("NOT_FOUND", "Không tìm thấy hình ảnh.", 404);
 }
 
 function storagePath(key: string) {
@@ -27,22 +30,21 @@ function storagePath(key: string) {
 
 export async function GET(request: Request, { params }: RouteContext) {
   const { assetId } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(assetId)) return notFound();
+  if (!uuidPattern.test(assetId)) return notFound();
 
   try {
-    const [coverUse, galleryUse, assetResult] = await Promise.all([
-      supabaseRest<Array<{ id: string }>>(
-        `projects?select=id&id=not.is.null&status=eq.published&published_at=not.is.null&cover_asset_id=eq.${encodeURIComponent(assetId)}&limit=1`
-      ),
-      supabaseRest<Array<{ project_id: string }>>(
-        `project_media?select=project_id,projects!inner(id)&asset_id=eq.${encodeURIComponent(assetId)}&projects.status=eq.published&projects.published_at=not.is.null&limit=1`
-      ),
-      supabaseRest<AssetRow[]>(
-        `media_assets?select=id,storage_key,mime_type,byte_size,width,height,sha256&id=eq.${encodeURIComponent(assetId)}&limit=1`
-      )
-    ]);
-    const asset = assetResult.data?.[0];
-    if (!asset || (!coverUse.data?.length && !galleryUse.data?.length)
+    const assetResult = await postgresQuery<AssetRow & { cover_used: boolean; gallery_used: boolean; lanyard_used: boolean }>(`
+      SELECT ma.id, ma.storage_key, ma.mime_type, ma.byte_size, ma.width, ma.height, ma.sha256,
+        EXISTS (SELECT 1 FROM projects p WHERE p.cover_asset_id = ma.id AND p.status = 'published' AND p.published_at IS NOT NULL
+          AND (p.group_id IS NULL OR EXISTS (SELECT 1 FROM project_groups g WHERE g.id = p.group_id AND g.is_public))) AS cover_used,
+        EXISTS (SELECT 1 FROM project_media pm JOIN projects p ON p.id = pm.project_id WHERE pm.asset_id = ma.id
+          AND p.status = 'published' AND p.published_at IS NOT NULL
+          AND (p.group_id IS NULL OR EXISTS (SELECT 1 FROM project_groups g WHERE g.id = p.group_id AND g.is_public))) AS gallery_used,
+        EXISTS (SELECT 1 FROM portfolio_lanyard l WHERE l.portrait_asset_id = ma.id OR l.logo_asset_id = ma.id) AS lanyard_used
+      FROM media_assets ma WHERE ma.id = $1::uuid LIMIT 1
+    `, [assetId]);
+    const asset = assetResult.rows[0];
+    if (!asset || (!asset.cover_used && !asset.gallery_used && !asset.lanyard_used)
       || !allowedMimeTypes.has(asset.mime_type) || asset.byte_size <= 0 || asset.byte_size > 15 * 1024 * 1024) {
       return notFound();
     }

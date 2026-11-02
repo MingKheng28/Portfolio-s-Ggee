@@ -4,14 +4,14 @@ import { cache } from "react";
 import { site } from "@/features/portfolio/content/site";
 import type { Experience, PortfolioContent, PortfolioFaq, ProcessStep, Service, SocialLink } from "@/features/portfolio/model";
 import type { Project } from "@/features/projects/model";
-import { getSupabaseStatus, supabaseRest } from "@/lib/supabase-rest";
+import { getDatabaseStatus, postgresQuery } from "@/lib/postgres";
 
 type Row = Record<string, unknown>;
 
-async function readRows(path: string): Promise<Row[] | null> {
+async function readRows(sql: string, values: unknown[] = []): Promise<Row[] | null> {
   try {
-    const result = await supabaseRest<Row[]>(path);
-    return Array.isArray(result.data) ? result.data : [];
+    const result = await postgresQuery<Row>(sql, values);
+    return result.rows;
   } catch {
     return null;
   }
@@ -38,54 +38,44 @@ function publicImageUrl(value: unknown) {
 }
 
 async function readProjects() {
-  const order = "&status=eq.published&order=featured.desc,sort_order.asc,published_at.desc";
-  const extendedRows = await readRows(`projects?select=id,slug,title,subtitle,summary,challenge,approach,outcome,role,year,project_url,repository_url,cover_asset_id,status,featured,sort_order,group_id,item_type${order}`);
-  const rows = extendedRows ?? await readRows(`projects?select=id,slug,title,subtitle,summary,challenge,approach,outcome,role,year,project_url,repository_url,cover_asset_id,status,featured,sort_order${order}`);
+  const rows = await readRows(`
+    SELECT p.id, p.slug, p.title, p.subtitle, p.summary, p.challenge, p.approach, p.outcome,
+      p.role, p.year, p.project_url, p.repository_url, p.cover_asset_id, p.status, p.featured,
+      p.sort_order, p.group_id, p.item_type,
+      COALESCE(t.title, p.title) AS localized_title,
+      COALESCE(t.subtitle, p.subtitle) AS localized_subtitle,
+      COALESCE(t.summary, p.summary) AS localized_summary,
+      g.name AS group_name, ma.storage_key, ma.alt_text AS cover_alt,
+      COALESCE(array_agg(s.name ORDER BY s.sort_order, s.name) FILTER (WHERE s.id IS NOT NULL), '{}') AS technologies
+    FROM projects p
+    LEFT JOIN project_translations t ON t.project_id = p.id AND t.locale = 'vi'
+    LEFT JOIN project_groups g ON g.id = p.group_id AND g.is_public
+    LEFT JOIN media_assets ma ON ma.id = p.cover_asset_id
+    LEFT JOIN project_skills ps ON ps.project_id = p.id
+    LEFT JOIN skills s ON s.id = ps.skill_id AND s.is_public
+    WHERE p.status = 'published' AND p.published_at IS NOT NULL
+    GROUP BY p.id, t.title, t.subtitle, t.summary, g.name, ma.storage_key, ma.alt_text
+    ORDER BY p.featured DESC, p.sort_order ASC, p.published_at DESC
+  `);
   if (rows === null) return site.projects;
   if (rows.length === 0) return [];
 
-  const ids = rows.map((row) => row.id).filter((id): id is string => typeof id === "string");
-  const inFilter = ids.length ? `in.(${ids.join(",")})` : "in.(null)";
-  const assetIds = rows.map((row) => row.cover_asset_id).filter((id): id is string => typeof id === "string");
-  const [groups, skills, joins, assets] = await Promise.all([
-    readRows("project_groups?select=id,name,slug&is_public=eq.true"),
-    readRows("skills?select=id,name&is_public=eq.true"),
-    readRows(`project_skills?select=project_id,skill_id&project_id=${inFilter}`),
-    readRows(assetIds.length
-      ? `media_assets?select=id,storage_key,alt_text&id=in.(${assetIds.join(",")})`
-      : "media_assets?select=id,storage_key,alt_text&limit=0")
-  ]);
-
-  const groupById = new Map((groups ?? []).map((row) => [String(row.id), row]));
-  const skillById = new Map((skills ?? []).map((row) => [String(row.id), text(row.name)]));
-  const assetById = new Map((assets ?? []).map((row) => [String(row.id), row]));
-  const skillsByProject = new Map<string, string[]>();
-  (joins ?? []).forEach((row) => {
-    if (typeof row.project_id !== "string" || typeof row.skill_id !== "string") return;
-    const names = skillsByProject.get(row.project_id) ?? [];
-    const name = skillById.get(row.skill_id);
-    if (name) names.push(name);
-    skillsByProject.set(row.project_id, names);
-  });
-
   return rows.map((row) => {
-    const group = typeof row.group_id === "string" ? groupById.get(row.group_id) : undefined;
-    const asset = typeof row.cover_asset_id === "string" ? assetById.get(row.cover_asset_id) : undefined;
     return {
       slug: text(row.slug),
-      title: text(row.title),
-      groupName: group ? text(group.name) : undefined,
-      category: group ? text(group.name) : undefined,
+      title: text(row.localized_title, text(row.title)),
+      groupName: text(row.group_name) || undefined,
+      category: text(row.group_name) || undefined,
       itemType: row.item_type === "product" ? "product" : "project",
       year: typeof row.year === "number" ? row.year : undefined,
-      summary: text(row.summary),
+      summary: text(row.localized_summary, text(row.summary)),
       role: text(row.role) || undefined,
       challenge: text(row.challenge) || undefined,
       approach: text(row.approach) || undefined,
       outcome: text(row.outcome) || undefined,
-      technologies: skillsByProject.get(String(row.id)) ?? [],
-      coverImage: publicImageUrl(asset?.storage_key),
-      coverAlt: text(asset?.alt_text) || undefined,
+      technologies: Array.isArray(row.technologies) ? row.technologies.filter((item): item is string => typeof item === "string") : [],
+      coverImage: publicImageUrl(row.storage_key),
+      coverAlt: text(row.cover_alt) || undefined,
       projectUrl: text(row.project_url) || undefined,
       repositoryUrl: text(row.repository_url) || undefined,
       featured: row.featured === true
@@ -94,23 +84,26 @@ async function readProjects() {
 }
 
 export const getPortfolioContent = cache(async (): Promise<PortfolioContent> => {
-  const connection = getSupabaseStatus();
-  if (!connection.urlConfigured || !connection.adminKeyConfigured) return site;
+  const connection = getDatabaseStatus();
+  if (!connection.configured) return site;
 
-  const [profiles, settings, projects, skills, services, process, experiences, socialLinks, faqs] = await Promise.all([
-    readRows("portfolio_profile?select=full_name,display_name,headline,intro,biography,email,location,availability,seo_title,seo_description&id=eq.1"),
-    readRows("site_settings?select=hero_eyebrow,hero_title,hero_emphasis,work_intro,services_intro,contact_intro&id=eq.1"),
+  const [profiles, settings, projects, skills, services, process, experiences, socialLinks, faqs, lanyardRows] = await Promise.all([
+    readRows("SELECT full_name, display_name, headline, intro, biography, email, location, availability, seo_title, seo_description FROM portfolio_profile WHERE id = 1"),
+    readRows("SELECT hero_eyebrow, hero_title, hero_emphasis, work_intro, services_intro, contact_intro FROM site_settings WHERE id = 1"),
     readProjects(),
-    readRows("skills?select=name&is_public=eq.true&order=sort_order.asc,name.asc"),
-    readRows("services?select=title,description&is_public=eq.true&order=sort_order.asc,title.asc"),
-    readRows("process_steps?select=title,detail&is_public=eq.true&order=sort_order.asc,title.asc"),
-    readRows("experiences?select=organization,role,description,started_on,ended_on&is_public=eq.true&order=sort_order.asc,started_on.desc"),
-    readRows("social_links?select=label,url&is_public=eq.true&order=sort_order.asc,label.asc"),
-    readRows("faqs?select=question,answer&is_public=eq.true&order=sort_order.asc,id.asc")
+    readRows("SELECT name FROM skills WHERE is_public ORDER BY sort_order, name"),
+    readRows("SELECT title, description FROM services WHERE is_public ORDER BY sort_order, title"),
+    readRows("SELECT title, detail FROM process_steps WHERE is_public ORDER BY sort_order, title"),
+    readRows("SELECT organization, role, description, started_on::text, ended_on::text FROM experiences WHERE is_public ORDER BY sort_order, started_on DESC"),
+    readRows("SELECT label, url FROM social_links WHERE is_public ORDER BY sort_order, label"),
+    readRows("SELECT question, answer FROM faqs WHERE is_public ORDER BY sort_order, id"),
+    readRows(`SELECT institution_name, card_label, holder_name, faculty_name, program_name, student_code,
+      academic_year, portrait_asset_id, logo_asset_id, updated_at::text AS updated_at FROM portfolio_lanyard WHERE id = 1`)
   ]);
 
   const profile = profiles?.[0];
   const presentation = settings?.[0];
+  const lanyard = lanyardRows?.[0];
   const mappedExperiences: Experience[] | null = experiences?.map((row) => ({
     organization: text(row.organization),
     role: text(row.role),
@@ -124,9 +117,14 @@ export const getPortfolioContent = cache(async (): Promise<PortfolioContent> => 
 
   return {
     ...site,
+    lanyard: lanyard ? {
+      frontImage: `/api/v1/lanyard/card.svg?side=front&v=${encodeURIComponent(text(lanyard.updated_at))}`,
+      backImage: `/api/v1/lanyard/card.svg?side=back&v=${encodeURIComponent(text(lanyard.updated_at))}`,
+      strapImage: site.lanyard.strapImage
+    } : site.lanyard,
     profile: profile ? {
       ...site.profile,
-      displayName: text(profile.display_name).trim() || site.profile.displayName,
+      displayName: text(profile.display_name).trim() || text(profile.full_name).trim() || site.profile.displayName,
       headline: text(profile.headline).trim() || site.profile.headline,
       introduction: text(profile.intro, site.profile.introduction),
       biography: text(profile.biography, site.profile.biography),

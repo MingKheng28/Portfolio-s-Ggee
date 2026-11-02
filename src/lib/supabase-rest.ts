@@ -17,9 +17,9 @@ export class SupabaseRestError extends Error {
 }
 
 export function getSupabaseStatus() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const adminKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
 
   return {
     urlConfigured: Boolean(url),
@@ -29,12 +29,12 @@ export function getSupabaseStatus() {
 }
 
 export function getSupabaseConfig(keyType: SupabaseKeyType = "admin") {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url) throw new SupabaseConfigurationError("NEXT_PUBLIC_SUPABASE_URL");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  if (!url) throw new SupabaseConfigurationError("SUPABASE_URL");
 
   const key = keyType === "admin"
     ? process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
-    : process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    : process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
 
   if (!key) {
     throw new SupabaseConfigurationError(

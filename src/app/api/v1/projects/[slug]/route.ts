@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getPublicProjectBySlug } from "@/features/projects/data/public-projects";
-import { safeDatabaseError } from "@/lib/supabase-rest";
+import { safeDatabaseError } from "@/lib/postgres";
+import { apiFailureResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -10,18 +11,18 @@ type RouteContext = { params: Promise<{ slug: string }> };
 export async function GET(request: Request, { params }: RouteContext) {
   const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-    return NextResponse.json({ error: { code: "NOT_FOUND", message: "Không tìm thấy dự án." } }, { status: 404 });
+    return apiFailureResponse("NOT_FOUND", "Không tìm thấy dự án.", 404);
   }
 
   const localeValue = new URL(request.url).searchParams.get("locale") ?? "vi";
   if (localeValue !== "vi" && localeValue !== "en") {
-    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "locale chỉ nhận vi hoặc en." } }, { status: 400 });
+    return apiFailureResponse("VALIDATION_ERROR", "locale chỉ nhận vi hoặc en.", 400);
   }
 
   try {
     const project = await getPublicProjectBySlug(slug, localeValue);
     if (!project) {
-      return NextResponse.json({ error: { code: "NOT_FOUND", message: "Không tìm thấy dự án." } }, { status: 404 });
+      return apiFailureResponse("NOT_FOUND", "Không tìm thấy dự án.", 404);
     }
     return NextResponse.json({ data: project }, {
       headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" }

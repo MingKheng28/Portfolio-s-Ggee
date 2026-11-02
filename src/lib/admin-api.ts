@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { getAdminAccess, type AdminPrincipal } from "@/lib/admin-auth";
 
-export async function requireAdminApiUser(): Promise<AdminPrincipal | NextResponse> {
+function originFailure(request: Request) {
+  const origin = request.headers.get("origin");
+  return !origin || origin !== new URL(request.url).origin;
+}
+
+export async function requireAdminApiUser(request?: Request): Promise<AdminPrincipal | NextResponse> {
+  if (request && ["POST", "PATCH", "PUT", "DELETE"].includes(request.method.toUpperCase()) && originFailure(request)) {
+    return NextResponse.json({ error: { code: "INVALID_ORIGIN", message: "Yêu cầu không hợp lệ." } }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const access = await getAdminAccess();
   if (access.status === "ok") return access.user;
 
@@ -10,15 +19,16 @@ export async function requireAdminApiUser(): Promise<AdminPrincipal | NextRespon
     {
       error: {
         code: forbidden ? "ADMIN_ROLE_REQUIRED" : "UNAUTHENTICATED",
-        message: forbidden ? "Tài khoản hiện tại không có quyền quản trị." : "Phiên quản trị đã hết hạn. Hãy đăng nhập lại."
+        message: forbidden ? "Tài khoản hiện tại không có quyền quản trị." : "Phiên quản trị đã hết hạn. Hãy đăng nhập lại.",
+        requestId: randomUUID()
       }
     },
     { status: forbidden ? 403 : 401, headers: { "Cache-Control": "no-store" } }
   );
 }
 
-export async function requireAdminApi() {
-  const access = await requireAdminApiUser();
+export async function requireAdminApi(request?: Request) {
+  const access = await requireAdminApiUser(request);
   return access instanceof Response ? access : null;
 }
 

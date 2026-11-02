@@ -1,19 +1,33 @@
 import { copy } from "@/features/portfolio/content/copy";
 import { site } from "@/features/portfolio/content/site";
 import { LanyardStage } from "@/features/portfolio/components/visual/LanyardStage";
-import type { PortfolioPresentation, PortfolioProfile } from "@/features/portfolio/model";
+import { HeroArtProps } from "@/features/portfolio/components/visual/HeroArtProps";
+import Grainient from "@/features/portfolio/components/visual/Grainient";
+import type { PortfolioContent, PortfolioPresentation, PortfolioProfile } from "@/features/portfolio/model";
 
-export function HeroSection({ profile = site.profile, presentation }: { profile?: PortfolioProfile; presentation?: PortfolioPresentation }) {
+export function HeroSection({ profile = site.profile, presentation, lanyard = site.lanyard }: { profile?: PortfolioProfile; presentation?: PortfolioPresentation; lanyard?: PortfolioContent["lanyard"] }) {
   const isDefaultHeadline = profile.headline === copy.brand;
   const hasHeroTitle = Boolean(presentation?.heroTitle || presentation?.heroEmphasis);
 
   return (
     <section className="hero" id="top" aria-labelledby="hero-title">
+      <div className="hero__backdrop" aria-hidden="true">
+        <Grainient
+          className="hero__grainient"
+          colors={["#7b0b22", "#e53469", "#c1112e", "#fe6881", "#f2b46b"]}
+          angle={55}
+          flow={0.8}
+          silk={0.35}
+          grainAmount={0.08}
+          dpr={1.5}
+          style={{ width: "100%", height: "100%" }}
+        />
+      </div>
+      <HeroArtProps />
       <LanyardStage
-        frontImage={site.lanyard.frontImage}
-        backImage={site.lanyard.backImage}
-        portraitImage={site.lanyard.portraitImage}
-        strapImage={site.lanyard.strapImage}
+        frontImage={lanyard.frontImage}
+        backImage={lanyard.backImage}
+        strapImage={lanyard.strapImage}
       />
       <div className="hero__inner">
         <div className="hero__copy">

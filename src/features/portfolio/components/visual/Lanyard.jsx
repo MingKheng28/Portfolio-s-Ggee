@@ -756,7 +756,7 @@ const Lanyard = ({
   anchor = 'center',
   strapLength = 0.5,
   strapImage,
-  portraitImage,
+  portraitImage = null,
   strapColor = '#111111',
   strapWidth = 0.65,
   metal = 'silver',

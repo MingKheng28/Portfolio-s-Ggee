@@ -3,21 +3,23 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminApiCatalog } from "@/features/admin/components/AdminApiCatalog";
+import { AdminLanyardEditor } from "@/features/admin/components/AdminLanyardEditor";
 import { AdminResourceManager } from "@/features/admin/components/AdminResourceManager";
 
 type ResourceKey = "profile" | "settings" | "projects" | "project-groups" | "skills" | "services" | "process-steps" | "experiences" | "social-links" | "faqs" | "messages" | "media";
-type SectionKey = "overview" | "api" | ResourceKey;
+type SectionKey = "overview" | "api" | "lanyard" | ResourceKey;
 
 const navigation: { group: string; items: { key: SectionKey; label: string; icon: string }[] }[] = [
   { group: "TỔNG QUAN", items: [{ key: "overview", label: "Tổng quan", icon: "◫" }, { key: "api", label: "Danh mục API", icon: "⌘" }] },
-  { group: "NỘI DUNG", items: [
-    { key: "profile", label: "Hồ sơ", icon: "◌" }, { key: "settings", label: "Cài đặt trang", icon: "⚙" },
-    { key: "projects", label: "Dự án", icon: "▧" }, { key: "project-groups", label: "Nhóm dự án", icon: "▤" },
-    { key: "skills", label: "Kỹ năng", icon: "✳" }, { key: "services", label: "Dịch vụ", icon: "◇" },
-    { key: "process-steps", label: "Quy trình", icon: "↗" }, { key: "experiences", label: "Kinh nghiệm", icon: "◷" },
-    { key: "social-links", label: "Liên kết", icon: "↗" }, { key: "faqs", label: "FAQ", icon: "?" }
+  { group: "TRANG HOME", items: [
+    { key: "lanyard", label: "Thẻ lanyard", icon: "▣" }, { key: "profile", label: "Hồ sơ cá nhân", icon: "◌" },
+    { key: "settings", label: "Nội dung đầu trang", icon: "✳" }, { key: "projects", label: "Dự án", icon: "▧" },
+    { key: "project-groups", label: "Nhóm dự án", icon: "▤" }, { key: "skills", label: "Năng lực", icon: "✦" },
+    { key: "services", label: "Dịch vụ", icon: "◇" }, { key: "process-steps", label: "Quy trình", icon: "↗" },
+    { key: "experiences", label: "Kinh nghiệm", icon: "◷" }, { key: "faqs", label: "Câu hỏi thường gặp", icon: "?" },
+    { key: "social-links", label: "Liên hệ & mạng xã hội", icon: "↗" }
   ] },
-  { group: "VẬN HÀNH", items: [{ key: "messages", label: "Tin nhắn", icon: "✉" }, { key: "media", label: "Media", icon: "▧" }] }
+  { group: "HỘP THƯ & TỆP", items: [{ key: "messages", label: "Tin nhắn liên hệ", icon: "✉" }, { key: "media", label: "Thư viện ảnh", icon: "▧" }] }
 ];
 
 const resourceKeys = new Set<ResourceKey>([
@@ -64,6 +66,12 @@ export function AdminWorkspace() {
 
   const activeItem = navigation.flatMap((group) => group.items).find((item) => item.key === active);
 
+  function openSection(key: SectionKey) {
+    if (key === "projects") { router.push("/admin/projects"); return; }
+    if (key === "project-groups") { router.push("/admin/project-groups"); return; }
+    setActive(key);
+  }
+
   return (
     <main className="admin-shell">
       <aside className="admin-sidebar">
@@ -81,7 +89,7 @@ export function AdminWorkspace() {
                   aria-current={active === item.key ? "page" : undefined}
                   className={`admin-nav__item${active === item.key ? " is-active" : ""}`}
                   key={item.key}
-                  onClick={() => setActive(item.key)}
+                  onClick={() => openSection(item.key)}
                   type="button"
                 ><span className="admin-nav__icon" aria-hidden="true">{item.icon}</span>{item.label}{item.key === "messages" && overview?.stats.newMessages ? <span className="admin-nav__badge">{overview.stats.newMessages}</span> : null}</button>
               ))}
@@ -115,9 +123,9 @@ export function AdminWorkspace() {
               {!loading && overview?.database.connected === false && (
                 <div className="admin-setup-callout" role="status">
                   <span className="admin-setup-callout__icon" aria-hidden="true">!</span>
-                  <div><strong>{overview.database.configured ? "Chưa kết nối được database" : "Cần thêm khóa Supabase server"}</strong>
-                    <p>{overview.database.message ?? `Thêm ${overview.database.missingSetting} vào .env để bật quản lý dữ liệu. Khóa này chỉ được sử dụng trên server.`}</p></div>
-                  <code>SUPABASE_SECRET_KEY</code>
+                  <div><strong>{overview.database.configured ? "Chưa kết nối được database" : "Cần thêm chuỗi PostgreSQL pooled"}</strong>
+                    <p>{overview.database.message ?? `Thêm ${overview.database.missingSetting} vào .env để bật quản lý dữ liệu. Chuỗi kết nối chỉ được sử dụng trên server.`}</p></div>
+                  <code>DATABASE_URL</code>
                 </div>
               )}
               {overviewError && <p className="admin-form-error" role="alert">{overviewError}</p>}
@@ -132,18 +140,18 @@ export function AdminWorkspace() {
               <div className="admin-overview-grid">
                 <section className="admin-panel admin-quick-panel">
                   <div className="admin-panel__heading"><div><p className="admin-kicker">BẮT ĐẦU NHANH</p><h2>Quản lý portfolio</h2></div><span className="admin-panel__ornament">✳</span></div>
-                  <p>Chọn một khu vực để cập nhật nội dung và kiểm tra dữ liệu đang được API phục vụ.</p>
+                  <p>Chỉnh sửa nội dung đang hiển thị trên trang Home, quản lý dự án và xem dữ liệu liên hệ.</p>
                   <div className="admin-quick-links">
-                    {(["projects", "profile", "services", "messages"] as const).map((key) => {
+                    {(["lanyard", "projects", "profile", "messages"] as const).map((key) => {
                       const item = navigation.flatMap((group) => group.items).find((entry) => entry.key === key)!;
-                      return <button key={key} onClick={() => setActive(key)} type="button"><span>{item.icon}</span>{item.label}<b aria-hidden="true">↗</b></button>;
+                      return <button key={key} onClick={() => openSection(key)} type="button"><span>{item.icon}</span>{item.label}<b aria-hidden="true">↗</b></button>;
                     })}
                   </div>
                 </section>
                 <section className="admin-panel admin-health-panel">
                   <div className="admin-panel__heading"><div><p className="admin-kicker">TRẠNG THÁI</p><h2>API & dữ liệu</h2></div><span className={`admin-health-badge${overview?.database.connected ? " is-connected" : ""}`}><i />{overview?.database.connected ? "Online" : "Setup"}</span></div>
-                  <div className="admin-health-row"><span>Public API</span><strong>5 endpoint</strong><i className={overview?.database.connected ? "is-ready" : ""} /></div>
-                  <div className="admin-health-row"><span>Admin API</span><strong>CRUD + phiên</strong><i className="is-ready" /></div>
+                  <div className="admin-health-row"><span>Public API</span><strong>9 endpoint</strong><i className={overview?.database.connected ? "is-ready" : ""} /></div>
+                  <div className="admin-health-row"><span>Admin API</span><strong>CRUD + ảnh + phiên</strong><i className="is-ready" /></div>
                   <div className="admin-health-row"><span>Supabase</span><strong>{overview?.database.connected ? "Đã kết nối" : "Chờ cấu hình"}</strong><i className={overview?.database.connected ? "is-ready" : ""} /></div>
                   <button className="admin-text-link" onClick={() => setActive("api")} type="button">Xem danh mục API <span aria-hidden="true">→</span></button>
                 </section>
@@ -153,7 +161,8 @@ export function AdminWorkspace() {
           )}
 
           {active === "api" && <><div className="admin-page-heading admin-page-heading--compact"><div><p className="admin-kicker">API REGISTRY</p><h1>Danh mục API.</h1><p>Các endpoint công khai và endpoint quản trị của portfolio.</p></div></div><AdminApiCatalog /></>}
-          {resourceKeys.has(active as ResourceKey) && <>
+          {active === "lanyard" && <><div className="admin-page-heading admin-page-heading--compact"><div><p className="admin-kicker">THẺ TRANG HOME</p><h1>Thẻ lanyard.</h1><p>Chỉnh sửa ảnh và thông tin trên thẻ đang hiển thị ở phần mở đầu portfolio.</p></div></div><AdminLanyardEditor /></>}
+          {resourceKeys.has(active as ResourceKey) && active !== "projects" && active !== "project-groups" && <>
             <div className="admin-page-heading admin-page-heading--compact"><div><p className="admin-kicker">QUẢN LÝ NỘI DUNG</p><h1>{activeItem?.label ?? "Tài nguyên"}.</h1><p>Đọc và cập nhật dữ liệu qua API quản trị có xác thực.</p></div></div>
             <AdminResourceManager resource={active as ResourceKey} />
           </>}

@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "sourceDirectory": "docs/arts",
+  "policy": {
+    "itemType": "product",
+    "status": "draft",
+    "featured": false,
+    "publishedAt": null,
+    "rightsStatus": "unverified",
+    "englishTranslation": null,
+    "note": "Titles are temporary editorial placeholders. Review visual content and usage rights in Admin before publishing."
+  },
+  "groups": [
+    {
+      "slug": "landscapes",
+      "sortOrder": 10,
+      "translations": { "vi": { "name": "Phong cảnh", "description": "Tranh minh họa cảnh quan và không gian thiên nhiên." }, "en": null }
+    },
+    {
+      "slug": "storybook-illustrations",
+      "sortOrder": 20,
+      "translations": { "vi": { "name": "Minh họa nhân vật", "description": "Minh họa có nhân vật và bối cảnh kể chuyện." }, "en": null }
+    },
+    {
+      "slug": "garden-and-water",
+      "sortOrder": 30,
+      "translations": { "vi": { "name": "Hoa lá & mặt nước", "description": "Minh họa thực vật, hoa và cảnh mặt nước." }, "en": null }
+    },
+    {
+      "slug": "animal-illustrations",
+      "sortOrder": 40,
+      "translations": { "vi": { "name": "Minh họa muông thú", "description": "Minh họa các loài vật và động vật hoang dã." }, "en": null }
+    }
+  ],
+  "items": [
+    {
+      "sourceKey": "docs/arts/12313.jpg",
+      "sourcePath": "12313.jpg",
+      "sha256": "86e8194dce4a820fd84ebf7e5bab2cbd1fefed6e4f6d0f7736c93803da48a2d7",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 239552, "width": 736, "height": 1308 },
+      "projectSlug": "tac-pham-chua-dat-ten-01",
+      "itemType": "product",
+      "groupSlug": "landscapes",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 01", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Minh họa một người đi bộ giữa thảm cỏ xanh dưới đường chân trời sáng.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/33333.jpg",
+      "sourcePath": "33333.jpg",
+      "sha256": "769bf1e36b0583bfb3485cb5ab70c066d5a50cbd9cca6f15f864afe90513131f",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 258195, "width": 736, "height": 1226 },
+      "projectSlug": "tac-pham-chua-dat-ten-02",
+      "itemType": "product",
+      "groupSlug": "landscapes",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 02", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Tán cây xanh nhìn từ bên dưới trên nền trời xanh nhạt.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/Seashore Paintings, Mountains Meet the Azure Sea, Heavy Texture Oil Pa.jpg",
+      "sourcePath": "Seashore Paintings, Mountains Meet the Azure Sea, Heavy Texture Oil Pa.jpg",
+      "sha256": "73c378b24d5ac97542b1287b4dfb6c6bac0eda42186ebaa4c203e8cfc28a4424",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 192578, "width": 736, "height": 981 },
+      "projectSlug": "tac-pham-chua-dat-ten-03",
+      "itemType": "product",
+      "groupSlug": "landscapes",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 03", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Cảnh biển xanh với núi ở phía xa và bờ đá ở tiền cảnh.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified", "filename-contains-unverified-medium-claim"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (1).jpg",
+      "sourcePath": "tải xuống (1).jpg",
+      "sha256": "9190d9e15dac615cc95609edb1cb7d91daf8508cc0d212f86ef9aac45a1b8b7e",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 164842, "width": 735, "height": 940 },
+      "projectSlug": "tac-pham-chua-dat-ten-04",
+      "itemType": "product",
+      "groupSlug": "storybook-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 04", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Cô gái và chú thỏ giữa những bông hoa xanh trong minh họa phong cách truyện kể.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (2).jpg",
+      "sourcePath": "tải xuống (2).jpg",
+      "sha256": "3f95ed914482697394179920f2a5a7d9959603129f1a8a757106d58f33b76682",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 152476, "width": 736, "height": 981 },
+      "projectSlug": "tac-pham-chua-dat-ten-05",
+      "itemType": "product",
+      "groupSlug": "storybook-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 05", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Nhân vật đứng dưới tán hoa màu hồng trong một khung cảnh sáng dịu.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (3).jpg",
+      "sourcePath": "tải xuống (3).jpg",
+      "sha256": "731651c9539a2aa4adf95e9e9ae89645a61b90c32b5e43f31b4422038e713020",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 127429, "width": 736, "height": 1119 },
+      "projectSlug": "tac-pham-chua-dat-ten-06",
+      "itemType": "product",
+      "groupSlug": "storybook-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 06", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Nhân vật nhỏ giữa những bông hoa đỏ và tán lá xanh.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified", "visible-watermark"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (4).jpg",
+      "sourcePath": "tải xuống (4).jpg",
+      "sha256": "1dc295c9ee8cba85e3a4bb7291757ff993bb51efa50bd4f7eb6a80faf0c7d843",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 79088, "width": 736, "height": 1308 },
+      "projectSlug": "tac-pham-chua-dat-ten-07",
+      "itemType": "product",
+      "groupSlug": "garden-and-water",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 07", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Người ngồi trên thuyền nhỏ giữa ao sen và tán cây xanh.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (5).jpg",
+      "sourcePath": "tải xuống (5).jpg",
+      "sha256": "bc3fbd4a3ef95baef812b6e2089d4876cff769dbaf2725f5f8c077f95312fdc7",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 154974, "width": 735, "height": 902 },
+      "projectSlug": "tac-pham-chua-dat-ten-08",
+      "itemType": "product",
+      "groupSlug": "animal-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 08", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Một chú ếch xanh giữa những chiếc lá nhiệt đới lớn.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (6).jpg",
+      "sourcePath": "tải xuống (6).jpg",
+      "sha256": "b3046519759e8866a643fadb95ff39d387c944d70efb7e296d740421abe67403",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 139295, "width": 736, "height": 981 },
+      "projectSlug": "tac-pham-chua-dat-ten-09",
+      "itemType": "product",
+      "groupSlug": "animal-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 09", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Một chú capybara bên cạnh lát dưa hấu trên nền xanh.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (7).jpg",
+      "sourcePath": "tải xuống (7).jpg",
+      "sha256": "51a5aa4bdae5cd65dad3bdd63e87567b439ec165b4102b43a1df2c2b39aaf2c4",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 133301, "width": 736, "height": 1308 },
+      "projectSlug": "tac-pham-chua-dat-ten-10",
+      "itemType": "product",
+      "groupSlug": "animal-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 10", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Một chú nhím nhỏ giữa những chiếc lá mùa thu màu cam và vàng.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (8).jpg",
+      "sourcePath": "tải xuống (8).jpg",
+      "sha256": "ae3638c8bea9281089aef3a72c56912dd067adc9fe96e40ce0d68e8e2cf1aa06",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 184305, "width": 736, "height": 1308 },
+      "projectSlug": "tac-pham-chua-dat-ten-11",
+      "itemType": "product",
+      "groupSlug": "animal-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 11", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Một con hươu đứng giữa rừng cây mùa thu.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (9).jpg",
+      "sourcePath": "tải xuống (9).jpg",
+      "sha256": "a796f371b74d41d722de7424664d8b7e5648c2028563f281e9170dec553cfe82",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 192268, "width": 736, "height": 1308 },
+      "projectSlug": "tac-pham-chua-dat-ten-12",
+      "itemType": "product",
+      "groupSlug": "animal-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 12", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Một chú gấu nâu trong khung cảnh rừng mùa thu.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (10).jpg",
+      "sourcePath": "tải xuống (10).jpg",
+      "sha256": "249e829828a6310d11e23401b3f91b5dae1e8f8d6d1386b0a3d20e07c888a4fb",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 164408, "width": 736, "height": 981 },
+      "projectSlug": "tac-pham-chua-dat-ten-13",
+      "itemType": "product",
+      "groupSlug": "animal-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 13", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Một chú cừu trắng đứng trên nền xanh nhạt.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified", "visible-watermark"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống (11).jpg",
+      "sourcePath": "tải xuống (11).jpg",
+      "sha256": "e36c2334234646b531e3ff7f08f990d257a9ba57afb9d10c24a6a9461a9bbc44",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 141058, "width": 736, "height": 997 },
+      "projectSlug": "tac-pham-chua-dat-ten-14",
+      "itemType": "product",
+      "groupSlug": "animal-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 14", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Một đàn cừu trên đồng cỏ xanh dưới bầu trời sáng.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống 333.jpg",
+      "sourcePath": "tải xuống 333.jpg",
+      "sha256": "3c73dae3e306b920a49f82d28a9e8afdde75387ad6731409cb142e7a6e93c9b6",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 162020, "width": 736, "height": 1308 },
+      "projectSlug": "tac-pham-chua-dat-ten-15",
+      "itemType": "product",
+      "groupSlug": "garden-and-water",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 15", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Những bông sen hồng và nụ sen trên mặt nước xanh.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    },
+    {
+      "sourceKey": "docs/arts/tải xuống.jpg",
+      "sourcePath": "tải xuống.jpg",
+      "sha256": "4e8035d5a15779b8559640472b93458498b58bb708c9a41e5c0f03d628615088",
+      "expected": { "mimeType": "image/jpeg", "byteSize": 193127, "width": 736, "height": 1104 },
+      "projectSlug": "tac-pham-chua-dat-ten-16",
+      "itemType": "product",
+      "groupSlug": "storybook-illustrations",
+      "translations": { "vi": { "title": "Tác phẩm chưa đặt tên 16", "summary": "Bản nháp tranh minh họa cần được biên tập trước khi công khai." }, "en": null },
+      "altText": "Nhân vật nhỏ giữa những bông hoa nhiều màu và các chi tiết hình sao.",
+      "artwork": { "medium": null, "technique": null, "support": null, "widthCm": null, "heightCm": null, "seriesName": null, "createdYear": null, "orientation": "portrait" },
+      "reviewFlags": ["rights-unverified"]
+    }
+  ]
+}

@@ -1,41 +1,27 @@
 import { NextResponse } from "next/server";
+import { revalidatePortfolioProjects } from "@/features/projects/server/revalidate";
+import { getAdminProjectById } from "@/features/projects/data/admin-projects";
+import { postgresRpc } from "@/lib/postgres";
+import { apiErrorResponse, apiFailureResponse } from "@/lib/api-response";
 import { requireAdminApi } from "@/lib/admin-api";
-import { safeDatabaseError, supabaseRest } from "@/lib/supabase-rest";
 
 export const dynamic = "force-dynamic";
-
 type RouteContext = { params: Promise<{ id: string }> };
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function POST(_request: Request, { params }: RouteContext) {
-  const denied = await requireAdminApi();
+export async function POST(request: Request, { params }: RouteContext) {
+  const denied = await requireAdminApi(request);
   if (denied) return denied;
-
   const { id } = await params;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-    return NextResponse.json({ error: { code: "NOT_FOUND", message: "Không tìm thấy dự án." } }, { status: 404 });
-  }
+  if (!uuidPattern.test(id)) return apiFailureResponse("NOT_FOUND", "Không tìm thấy mục.", 404);
 
   try {
-    const current = await supabaseRest<Array<{ id: string; title: string; slug: string; summary: string }>>(
-      `projects?select=id,title,slug,summary&id=eq.${encodeURIComponent(id)}`
-    );
-    const project = Array.isArray(current.data) ? current.data[0] : null;
-    if (!project) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Không tìm thấy dự án." } }, { status: 404 });
-
-    if (!project.title?.trim() || !project.summary?.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug)) {
-      return NextResponse.json({
-        error: { code: "VALIDATION_ERROR", message: "Dự án cần có tiêu đề, slug hợp lệ và phần tóm tắt trước khi xuất bản." }
-      }, { status: 400 });
-    }
-
-    const result = await supabaseRest<Array<Record<string, unknown>>>(`projects?id=eq.${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: { status: "published", published_at: new Date().toISOString() },
-      prefer: "return=representation"
-    });
-    return NextResponse.json({ data: Array.isArray(result.data) ? result.data[0] ?? null : null });
+    const current = await getAdminProjectById(id);
+    if (!current) return apiFailureResponse("NOT_FOUND", "Không tìm thấy mục.", 404);
+    const result = await postgresRpc("portfolio_admin_publish_project", { p_project_id: id });
+    revalidatePortfolioProjects(current.slug);
+    return NextResponse.json({ data: result.data }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    const result = safeDatabaseError(error);
-    return NextResponse.json({ error: { code: result.code, message: result.message } }, { status: result.status });
+    return apiErrorResponse(error);
   }
 }

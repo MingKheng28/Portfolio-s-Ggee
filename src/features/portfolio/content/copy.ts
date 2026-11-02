@@ -84,7 +84,7 @@ export const copy = {
     eyebrow: "Kết nối",
     title: "Cùng trao đổi về dự án tiếp theo",
     emailLabel: "Gửi email",
-    emptyState: "Thông tin liên hệ sẽ được cập nhật."
+    emptyState: "Gửi lời nhắn qua biểu mẫu hoặc thêm email vào hồ sơ để người xem tiện liên hệ."
   },
   project: {
     back: "Quay lại danh sách dự án",

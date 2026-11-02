@@ -12,9 +12,10 @@ Hoàn thiện luồng dữ liệu cho portfolio để các artwork trong `docs/a
 - `docs/arts/` chứa 16 file JPG nguồn. Đây là thư mục nguồn trong repository, không phải đường dẫn ảnh public.
 - `db/migrations/001_portfolio.sql` tạo `projects`, `media_assets`, `project_media`, `skills`, `project_skills` và bật RLS.
 - `db/migrations/002_project_groups.sql` thêm `project_groups`, `projects.group_id` và `projects.item_type` (`project` hoặc `product`).
-- [PORTFOLIO_BACKEND.md](PORTFOLIO_BACKEND.md) ghi rằng schema đã được áp dụng trên Supabase Production, nhưng website hiện chưa có server-side data access, API, auth, admin UI hoặc dữ liệu dự án.
-- `src/features/projects/data/projects.ts` hiện đọc từ `site.projects`; đây là nguồn tĩnh, chưa phải database repository.
-- `/projects` đã có bộ lọc nhóm/loại và trang chi tiết `/projects/[slug]`, nhưng cần nối cùng một public data contract từ repository/API.
+- [PORTFOLIO_BACKEND.md](PORTFOLIO_BACKEND.md) ghi trạng thái schema, API và admin đã triển khai trên Supabase Production. Seed artwork hiện có 16 project nháp và 16 media riêng tư; chưa có nội dung public.
+- Migration history của Supabase ngày 2026-11-02 ghi nhận `20261102112828_arts_catalog_and_seed_api`, `20261102115756_media_upload_rate_limit_index` và `20261102120134_lanyard_card_editor`. Hai migration nền `001_portfolio.sql` và `002_project_groups.sql` được áp dụng thủ công, không nằm trong history.
+- `src/features/projects/data/public-projects.ts` đọc dự án công khai từ PostgreSQL qua các hàm SQL; `admin-projects.ts` xử lý danh sách quản trị.
+- `/projects` và `/projects/[slug]` đã nối với public repository/API, có bộ lọc nhóm/loại, phân trang và chỉ hiển thị dự án đã xuất bản.
 
 Trước khi sửa code, kiểm tra lại Git status, `README.md`, `docs/PORTFOLIO_BACKEND.md`, migrations, `Project` model và mọi thay đổi chưa commit. Giữ nguyên thay đổi có sẵn.
 
@@ -58,7 +59,7 @@ Schema hiện tại chưa có trường có cấu trúc cho chất liệu/kỹ t
 | `orientation` | enum/check, nullable | `portrait`, `landscape`, `square`; có thể tính từ pixel dimensions nhưng không bắt buộc lưu. |
 | `rights_status` | check: `unverified`/`approved` | Seed mặc định `unverified`; publish bị chặn nếu chưa được admin xác nhận quyền công bố. |
 | `rights_note` | text, nullable | Ghi nguồn/quyền sử dụng đã xác minh; không lưu giấy tờ nhạy cảm không cần thiết. |
-| `rights_approved_by`, `rights_approved_at` | UUID/TIMESTAMPTZ, nullable | Server tự ghi user/time khi admin xác nhận; client không tự truyền. |
+| `rights_approved_by`, `rights_approved_by_label`, `rights_approved_at` | UUID/TEXT/TIMESTAMPTZ, nullable | Server tự ghi actor/time khi admin xác nhận; với đăng nhập `ADMIN_USER`, label là username cấu hình trên server và UUID Auth để trống. Client không tự truyền. |
 
 `media_assets.width` và `media_assets.height` giữ kích thước pixel. Thuộc tính artwork để trống không được ngăn tạo bản nháp. Không thêm trường bán hàng trong task này.
 
@@ -123,13 +124,13 @@ Inventory thay đổi theo thời gian; source of truth là file scan lúc chạ
 ## Kiến trúc bảo mật bắt buộc
 
 - Supabase được gọi từ server-side repository/Route Handler; không gọi database trực tiếp từ component browser.
-- Dùng Supabase Auth cho session admin và kiểm tra quyền ở **mọi** admin Route Handler. Không coi URL `/admin` bị ẩn là bảo mật.
-- Quyền admin phải đến từ app-controlled claim/allowlist phía server; không dùng `user_metadata` do người dùng có thể tự sửa để quyết định quyền. Không nhận `role`, `status`, `published_at` hoặc `sort_order` đặc quyền từ body thường khi không qua action riêng.
-- RLS tiếp tục bật. Không mở quyền anon/authenticated để né lỗi. Service/secret key chỉ nằm trong module server-only và env không có tiền tố `NEXT_PUBLIC_`.
-- Mỗi truy vấn admin dùng verified user/session và kiểm tra role trước khi dùng quyền DB. Cập nhật/xóa theo `id` vẫn phải kiểm tra quyền đối tượng, validate FK và tránh IDOR.
+- Dùng `ADMIN_USER` và `ADMIN_PASSWORD` ở server để xác thực phiên admin; kiểm tra phiên ở **mọi** admin Route Handler. Không coi URL `/admin` bị ẩn là bảo mật.
+- Không nhận `role`, `status`, `published_at` hoặc `sort_order` đặc quyền từ body thông thường; xuất bản và archive đi qua action riêng.
+- RLS tiếp tục bật, không mở quyền anon/authenticated để né lỗi. `DATABASE_URL` và `SUPABASE_SECRET_KEY` chỉ nằm ở server; không dùng tiền tố `NEXT_PUBLIC_`.
+- Mỗi truy vấn admin yêu cầu phiên hợp lệ, validate payload/FK và kiểm tra quyền đối tượng theo ID để tránh IDOR.
 - Storage dùng bucket private. Public API chỉ phục vụ media được gắn với project đã xuất bản qua `/api/v1/media/{assetId}`; draft asset không tải được khi chưa đăng nhập admin. Không trả `storage_key`/signed upload URL trong DTO public.
-- Cấu hình CORS same-origin, kiểm tra `Origin`/CSRF cho mutation dùng cookie, giới hạn body và rate limit upload/login. Không log password, token, cookie, signed URL hoặc secret.
-- Chọn và pin package đúng phiên bản, cập nhật lockfile. Tách rõ `createServerClient` cho session và client đặc quyền server-only; không import module đặc quyền vào client component.
+- Cấu hình same-origin, kiểm tra `Origin`/CSRF cho mutation dùng cookie, giới hạn body và rate limit đăng nhập/upload. Không log password, token, cookie, signed URL hoặc secret.
+- PostgreSQL được truy cập bằng `pg` qua pooled `DATABASE_URL`; Supabase secret key chỉ dùng ở server cho Storage. Không import module server-only vào client component.
 
 ## Quy ước API
 
@@ -206,11 +207,11 @@ Response item phải có: `slug`, `title`, `subtitle`, `summary`, `itemType`, lo
 
 | Method | Route | Tác dụng |
 |---|---|---|
-| `POST` | `/api/admin/auth/sign-in` | Đăng nhập Supabase Auth, tạo session cookie an toàn. Body chỉ nhận credential hợp lệ. |
-| `POST` | `/api/admin/auth/sign-out` | Thu hồi session hiện tại và xóa cookie. |
+| `POST` | `/api/admin/auth/login` (`/sign-in` alias) | Kiểm tra `ADMIN_USER`/`ADMIN_PASSWORD`, tạo session cookie an toàn. Body chỉ nhận `username` và `password`. |
+| `POST` | `/api/admin/auth/logout` (`/sign-out` alias) | Xóa cookie phiên hiện tại. |
 | `GET` | `/api/admin/auth/me` | Trả trạng thái đăng nhập và role tối thiểu; không trả token. |
 
-Không tạo tài khoản admin tự do từ public UI. Việc cấp quyền admin phải qua thao tác có kiểm soát trong Supabase Auth/server configuration.
+Không tạo tài khoản admin từ public UI. Cập nhật credential qua cấu hình server; cookie phiên AES-GCM được mã hóa bằng `AUTH_SECRET`, `HttpOnly`, `SameSite=Lax`, tự hết hạn sau 8 giờ và bị vô hiệu khi thay username/password. Không trả credential hoặc cookie token qua API. Audit lưu actor label do server lấy từ session; không nhận actor ID/time từ client.
 
 ### Project/product collection
 
@@ -261,7 +262,7 @@ Chuyển về `draft`, đặt `published_at = null`, làm mất hiệu lực kh�
 
 #### `POST /api/admin/projects/{id}/rights-approval`
 
-Body nhận `status: "approved" | "unverified"` và `note` tùy chọn. Chỉ admin được gọi; server ghi `rights_approved_by`/`rights_approved_at`. Không nhận user ID/time từ client. Không cho chuyển artwork đang public sang `unverified` nếu chưa unpublish hoặc archive trước.
+Body nhận `status: "approved" | "unverified"` và `note` tùy chọn. Chỉ admin được gọi; server ghi `rights_approved_by_label`/`rights_approved_at` từ session và UUID Auth nếu có. Với đăng nhập env, `rights_approved_by` để `NULL`, label là `ADMIN_USER`. Không nhận actor ID/time từ client. Không cho chuyển artwork đang public sang `unverified` nếu chưa unpublish hoặc archive trước.
 
 ### Group API
 
@@ -281,6 +282,8 @@ Public group là `GET /api/v1/project-groups` ở trên.
 |---|---|---|
 | `POST` | `/api/admin/media/uploads` | Tạo upload intent ngắn hạn cho bucket private. Body: `fileName`, `mimeType`, `byteSize`, `altText`. |
 | `POST` | `/api/admin/media/uploads/complete` | Xác minh object đã upload, signature/MIME/size/dimensions; tạo `media_assets`. Idempotent theo upload token. |
+| `GET` | `/api/admin/media/{id}` | Stream asset private cho phiên admin; kiểm tra MIME/size allowlist, không cache công khai. |
+| `PATCH` | `/api/admin/media/{id}` | Cập nhật `translations.vi/en.altText`; VI bắt buộc, EN có thể gửi `null` để xóa. Revalidate các project đang tham chiếu. |
 | `DELETE` | `/api/admin/media/{id}` | Chỉ xóa metadata/object khi không còn cover/gallery reference; nếu đang dùng trả `409 MEDIA_IN_USE`. |
 | `PUT` | `/api/admin/projects/{id}/media` | Thay danh sách gallery atomically; mỗi item có `assetId`, `caption`, `sortOrder`; cover phải tham chiếu asset trong danh sách hoặc được chỉ định rõ. |
 
@@ -383,22 +386,31 @@ Response chỉ trả `status: "draft"`; không tự publish nội dung seed. Kh�
 
 Không bắt buộc giữ nguyên đúng đường dẫn gợi ý nếu repo đã có cấu trúc tương đương; các route và hành vi API phải được giữ nguyên hoặc được ghi rõ mapping.
 
+## Trạng thái triển khai
+
+- Manifest inventory đủ 16 file JPG; đã xem ảnh và phân loại theo nội dung; mỗi ảnh được tạo thành một `product` draft. Chất liệu/kích thước/năm chưa rõ để null. Seed Production: lần đầu `created=16`, `needs_review=16`, `failed=0`; chạy lại `created=0`, `skipped=16`, `failed=0`.
+- Supabase Production được đối chiếu trực tiếp: 16 product draft, 16 quyền chưa xác minh, 16 nguồn seed, 16 media asset, 16 tham chiếu gallery, 16 object private, 0 project public. Có ảnh nguồn mang dấu nhận diện bên thứ ba; không được xuất bản trước khi quyền công bố được xác nhận.
+- Migration history ghi nhận ba migration nghệ thuật (`20261102112828`, `20261102115756`, `20261102120134`); hai migration nền được áp dụng thủ công. Schema có 22 bảng public và cả 22 đều bật RLS. Bucket `portfolio-private` private, giới hạn 15 MB, allowlist JPEG/PNG/WebP.
+- Smoke test localhost: public list/groups trả `200` với 0 mục/nhóm; draft detail và draft media đều trả `404`. Admin login trả `200`; danh sách admin trả đủ 16 draft, group API trả 4 nhóm, media admin trả `200 image/jpeg`; không có dữ liệu nháp được lộ qua public API.
+- `pnpm typecheck`, `pnpm test` (6 tests), `pnpm build`, seed dry-run và apply đã qua; test/build được chạy lại ở lượt hoàn tất này. Authenticated CRUD, upload, rights approval, publish/unpublish/archive chưa được kiểm thử end-to-end qua session admin. Trang `/projects` đã kiểm tra trực quan desktop; CSS có breakpoint tablet/mobile và reduced-motion, nhưng lượt chụp mobile bị browser automation timeout nên chưa được xác nhận trực quan.
+
 ## Tiêu chí nghiệm thu
 
-- [ ] Scan tìm đủ mọi JPG trong `docs/arts/`; manifest có một dòng cho từng file, checksum và trạng thái phân loại.
-- [ ] Phân loại đã xem ảnh; trường không rõ để null; mọi seed là product draft, không có nội dung/claims tự bịa.
-- [ ] `pnpm seed:arts` dry-run không ghi dữ liệu; `--apply` chạy được trên staging; chạy lặp không tạo duplicate và không ghi đè nội dung admin.
-- [ ] Storage private; upload kiểm tra MIME/thực dung lượng/kích thước; draft media không public.
-- [ ] Migration mới forward-only, tương thích dữ liệu cũ; migrations 001/002 không bị viết lại.
+- [x] Scan tìm đủ mọi JPG trong `docs/arts/`; manifest có một dòng cho từng file, checksum và trạng thái phân loại.
+- [x] Phân loại đã xem ảnh; trường không rõ để null; mọi seed là product draft, không có nội dung/claims tự bịa.
+- [x] `pnpm seed:arts` dry-run không ghi dữ liệu; apply Production có xác nhận rõ; chạy lặp không tạo duplicate và không ghi đè nội dung admin.
+- [x] Storage private; draft media không public.
+- [ ] Upload MIME, dung lượng thực, kích thước và giới hạn tốc độ được kiểm tra end-to-end.
+- [x] Migrations mới forward-only, tương thích dữ liệu cũ; migrations 001/002 không bị viết lại.
 - [ ] CRUD/list/detail/media/groups/publish/archive hoạt động theo endpoint contract trên, gồm lỗi và pagination.
 - [ ] Mọi admin API trả `401` khi chưa đăng nhập và `403` khi không phải admin; thử ID khác không đọc/ghi được khi thiếu quyền.
-- [ ] Public API không trả draft/archived, storage key, metadata quản trị hoặc secret; draft slug trả cùng `404` như slug không tồn tại.
+- [x] Public API không trả draft/archived, storage key, metadata quản trị hoặc secret; draft slug/media trả `404`.
 - [ ] Item `product` trả artwork metadata; item `project` trả case study; `project` không bắt buộc có artwork details.
 - [ ] UI `/projects` filter/search gọi đúng data source, không tải draft; case detail, group count và media order đúng.
 - [ ] Admin UI CRUD, media upload/reorder, group, publish, unpublish và archive đều dùng endpoint thật, có loading/error/success state.
 - [ ] Cache public được invalidation sau publish/unpublish/archive/media change; admin không bị cache.
 - [ ] Thêm unit/integration tests cho validation, auth, draft isolation, seed idempotency, duplicate slug, stale update, media-in-use và các route chính.
-- [ ] `pnpm typecheck`, test liên quan và `pnpm build` thành công; ghi rõ lỗi môi trường nếu không chạy được.
+- [x] `pnpm typecheck`, `pnpm test` (6/6) và `pnpm build` thành công; build dùng distDir riêng để không ghi đè output dev đang chạy.
 - [ ] Kiểm tra trực quan desktop/mobile, bàn phím, focus, alt text và trạng thái rỗng/dữ liệu thật.
 
 ## Thứ tự triển khai

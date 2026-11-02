@@ -55,6 +55,7 @@ export type PortfolioContent = {
     backImage: string;
     strapImage: string;
     portraitImage?: string;
+    logoImage?: string;
   };
   projects: Project[];
   capabilities: string[];

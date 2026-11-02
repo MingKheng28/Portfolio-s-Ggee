@@ -9,6 +9,9 @@
   --color-muted: #6c5b62;
   --color-rule: rgb(88 15 37 / 16%);
   --color-white: #fffdfb;
+  --font-newsreader: "Newsreader Variable";
+  --font-manrope: "Manrope Variable";
+  --font-signature: "Allura";
   --font-display: var(--font-newsreader), "Palatino Linotype", Georgia, serif;
   --font-body: var(--font-manrope), "Segoe UI", Arial, sans-serif;
   --content-width: 1260px;
@@ -379,31 +382,36 @@ img {
   align-items: stretch;
   min-height: max(100svh, calc(var(--hero-min-height) + var(--header-height)));
   padding: clamp(3.5rem, 6vw, 5.5rem) var(--page-gutter);
-  background: var(--color-ivory);
+  background: linear-gradient(125deg, #7b0b22 0%, #e53469 26%, #c1112e 55%, #fe6881 78%, #f2b46b 100%);
   color: var(--color-ink);
 }
 
-.hero::before {
+.hero__backdrop {
   position: absolute;
-  z-index: 0;
+  z-index: -1;
   inset: 0;
-  background-color: var(--color-ivory);
-  background-image: url("/images/lanyard-hero-still-life.jpg");
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-  transform: scaleX(-1);
-  content: "";
+  overflow: hidden;
   pointer-events: none;
 }
 
-.hero::after {
+.hero__backdrop::after {
   position: absolute;
-  z-index: 0;
   inset: 0;
-  background: linear-gradient(90deg, rgb(40 23 29 / 10%) 0%, transparent 38%, rgb(250 247 243 / 22%) 74%, rgb(250 247 243 / 38%) 100%);
+  background: linear-gradient(
+    90deg,
+    transparent 38%,
+    rgb(255 243 230 / 12%) 54%,
+    rgb(255 241 225 / 34%) 72%,
+    rgb(255 239 220 / 58%) 100%
+  );
   content: "";
-  pointer-events: none;
+}
+
+.hero__grainient {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .hero__inner {
@@ -730,8 +738,8 @@ img {
   z-index: 3;
   top: 0;
   bottom: 0;
-  left: 20%;
-  width: 60%;
+  left: calc(100% / 7);
+  width: calc(500% / 7);
   overflow: hidden;
   pointer-events: none;
 }
@@ -1195,40 +1203,109 @@ img {
   line-height: 1.18;
 }
 
-.decorative-parallax {
+.hero__props {
   position: absolute;
-  z-index: 4;
+  z-index: 1;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  --projects-offset: 1200px;
-  --parallax-distance: 0px;
+  --hero-props-drift: 0px;
 }
 
-.decorative-parallax__asset {
+.hero__props-asset {
   position: absolute;
   display: block;
   height: auto;
   object-fit: contain;
+  filter: drop-shadow(0 0.9rem 1.25rem rgb(40 23 29 / 16%));
+  transform: translate3d(0, var(--hero-props-drift), 0) rotate(var(--prop-rotation, 0deg));
   will-change: transform;
 }
 
-.decorative-parallax__asset--glass {
-  top: calc(var(--projects-offset) + 2rem);
-  right: clamp(0.5rem, 4vw, 4rem);
-  width: clamp(11rem, 20vw, 20rem);
-  opacity: 0.92;
-  filter: drop-shadow(0 1.2rem 1.2rem rgb(88 15 37 / 12%));
-  transform: translate3d(0, calc(var(--parallax-distance) * 0.5), 0) rotate(-8deg);
+.hero__props-asset--digital-stylus {
+  top: 7%;
+  left: -6%;
+  width: clamp(19rem, 27vw, 32rem);
+  --prop-rotation: 14deg;
+  opacity: 0.58;
 }
 
-.decorative-parallax__asset--ribbon {
-  top: calc(var(--projects-offset) + clamp(17rem, 27vw, 25rem));
-  left: clamp(-8rem, -6vw, -3rem);
-  width: clamp(18rem, 36vw, 35rem);
-  opacity: 0.8;
-  filter: drop-shadow(0 1rem 1.1rem rgb(88 15 37 / 12%));
-  transform: translate3d(0, calc(var(--parallax-distance) * 0.34), 0) rotate(9deg);
+.hero__props-asset--paintbrush {
+  top: 31%;
+  left: -7%;
+  width: clamp(21rem, 30vw, 36rem);
+  --prop-rotation: -16deg;
+  opacity: 0.66;
+}
+
+.hero__props-asset--artist-palette {
+  top: 70%;
+  left: -7%;
+  width: clamp(21rem, 30vw, 36rem);
+  --prop-rotation: -4deg;
+  opacity: 0.62;
+}
+
+.hero__props-asset--color-pencils {
+  top: -1%;
+  right: -9%;
+  width: clamp(22rem, 34vw, 40rem);
+  --prop-rotation: 17deg;
+  opacity: 0.44;
+}
+
+.hero__props-asset--kneaded-eraser {
+  top: 48%;
+  right: -5%;
+  width: clamp(15rem, 20vw, 24rem);
+  --prop-rotation: 7deg;
+  opacity: 0.43;
+}
+
+.hero__props-asset--paint-tube {
+  top: 74%;
+  right: -9%;
+  width: clamp(20rem, 30vw, 36rem);
+  --prop-rotation: -15deg;
+  opacity: 0.42;
+}
+
+@media (max-width: 760px) {
+  .hero__props-asset--digital-stylus {
+    left: -25%;
+    width: 85vw;
+    opacity: 0.4;
+  }
+
+  .hero__props-asset--paintbrush {
+    left: -29%;
+    width: 90vw;
+    opacity: 0.48;
+  }
+
+  .hero__props-asset--artist-palette {
+    left: -32%;
+    width: 92vw;
+    opacity: 0.45;
+  }
+
+  .hero__props-asset--color-pencils {
+    right: -33%;
+    width: 92vw;
+    opacity: 0.24;
+  }
+
+  .hero__props-asset--kneaded-eraser {
+    right: -19%;
+    width: 52vw;
+    opacity: 0.3;
+  }
+
+  .hero__props-asset--paint-tube {
+    right: -29%;
+    width: 86vw;
+    opacity: 0.27;
+  }
 }
 
 .capability-list {
@@ -1435,6 +1512,102 @@ img {
   font-size: 0.88rem;
 }
 
+.contact-section__reach {
+  display: grid;
+  gap: 1.6rem;
+}
+
+.contact-form {
+  display: grid;
+  gap: 0.8rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgb(250 247 243 / 38%);
+}
+
+.contact-form__heading {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.contact-form__heading strong {
+  font-size: 1rem;
+}
+
+.contact-form__heading span,
+.contact-form label > span {
+  color: #e7c6cc;
+  font-size: 0.66rem;
+  font-weight: 450;
+}
+
+.contact-form label {
+  display: grid;
+  gap: 0.3rem;
+  color: #f4cbd3;
+  font-size: 0.67rem;
+  font-weight: 650;
+}
+
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid rgb(255 250 244 / 28%);
+  border-radius: 0.18rem;
+  background: rgb(255 255 255 / 7%);
+  color: var(--color-ivory);
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.contact-form textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.contact-form input::placeholder,
+.contact-form textarea::placeholder {
+  color: rgb(255 250 244 / 52%);
+}
+
+.contact-form input:focus,
+.contact-form textarea:focus {
+  border-color: #f0c889;
+  outline: 2px solid rgb(240 200 137 / 24%);
+}
+
+.contact-form .button {
+  justify-self: start;
+  margin-top: 0.2rem;
+}
+
+.contact-form .button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.contact-form__status {
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-left: 2px solid #f0c889;
+  background: rgb(255 255 255 / 8%);
+  color: var(--color-ivory);
+  font-size: 0.69rem;
+}
+
+.contact-form__status.is-error {
+  border-left-color: #ff8397;
+}
+
+.contact-form__trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .site-footer {
   background: var(--color-wine);
   color: var(--color-ivory);
@@ -1526,6 +1699,25 @@ img {
   font-size: 0.9rem;
 }
 
+.project-detail__fallback {
+  width: fit-content;
+  max-width: 62ch;
+  margin: 0 0 1.5rem auto;
+  padding: 0.65rem 0.85rem;
+  border-left: 2px solid var(--color-cherry);
+  background: color-mix(in srgb, var(--color-blush) 52%, transparent);
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.project-detail__subtitle {
+  margin: 0.75rem 0 0;
+  color: var(--color-cherry);
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3vw, 2.2rem);
+  font-style: italic;
+}
+
 .project-detail__cover {
   max-height: 720px;
   aspect-ratio: 16 / 9;
@@ -1555,6 +1747,83 @@ img {
 .project-detail__body p {
   margin-bottom: 0;
   color: var(--color-muted);
+  white-space: pre-line;
+}
+
+.project-detail__artwork dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  margin: 0;
+}
+
+.project-detail__artwork dl > div {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-rule);
+}
+
+.project-detail__artwork dt {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.project-detail__artwork dd {
+  margin: 0.25rem 0 0;
+  color: var(--color-wine);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.project-detail__gallery {
+  margin-top: clamp(4rem, 8vw, 7rem);
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-rule);
+}
+
+.project-detail__gallery-heading {
+  margin-bottom: 2rem;
+}
+
+.project-detail__gallery-heading h2 {
+  margin: 0;
+  color: var(--color-wine);
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  letter-spacing: -0.045em;
+}
+
+.project-detail__gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+
+.project-detail__gallery figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.project-detail__gallery figure > div {
+  overflow: hidden;
+  background: var(--color-blush);
+}
+
+.project-detail__gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.project-detail__gallery figure:hover img {
+  transform: scale(1.025);
+}
+
+.project-detail__gallery figcaption {
+  margin-top: 0.65rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
 }
 
 .technology-list {
@@ -1806,14 +2075,6 @@ img {
     line-height: 0.96;
   }
 
-  .hero::before {
-    background-position: 54% center;
-  }
-
-  .hero::after {
-    background: linear-gradient(90deg, rgb(40 23 29 / 10%) 0%, transparent 34%, rgb(250 247 243 / 26%) 61%, rgb(250 247 243 / 48%) 100%);
-  }
-
   .lanyard-stage__fallback-card {
     left: 20%;
     width: min(42vw, 18rem);
@@ -1871,6 +2132,10 @@ img {
   }
 
   .contact-section__links {
+    max-width: 550px;
+  }
+
+  .contact-section__reach {
     max-width: 550px;
   }
 }
@@ -2028,20 +2293,6 @@ img {
     font-size: clamp(1.55rem, 7vw, 2.05rem);
   }
 
-  .decorative-parallax__asset--glass {
-    top: calc(var(--projects-offset) + 2rem);
-    right: -2.5rem;
-    width: 10.5rem;
-    opacity: 0.7;
-  }
-
-  .decorative-parallax__asset--ribbon {
-    top: calc(var(--projects-offset) + 17rem);
-    left: -7.5rem;
-    width: min(20rem, 86vw);
-    opacity: 0.5;
-  }
-
   .project-list {
     grid-template-columns: 1fr;
   }
@@ -2077,6 +2328,11 @@ img {
   .project-detail__body section {
     grid-template-columns: 1fr;
     gap: 0.7rem;
+  }
+
+  .project-detail__artwork dl,
+  .project-detail__gallery-grid {
+    grid-template-columns: 1fr;
   }
 
   .portfolio-process__list {
@@ -2143,8 +2399,8 @@ img {
     animation-iteration-count: 1 !important;
   }
 
-  .decorative-parallax__asset {
-    transform: none !important;
+  .hero__props-asset {
+    transform: rotate(var(--prop-rotation, 0deg)) !important;
     will-change: auto;
   }
 

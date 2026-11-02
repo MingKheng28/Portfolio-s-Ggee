@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminSessionCookieOptions, authenticateAdmin, ADMIN_SESSION_COOKIE } from "@/lib/admin-auth";
 import { readJsonBody } from "@/lib/admin-api";
+import { apiFailureResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -16,35 +17,35 @@ function clientKey(request: Request) {
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
-    return NextResponse.json({ error: { code: "INVALID_ORIGIN", message: "Yêu cầu không hợp lệ." } }, { status: 403 });
+  if (!origin || origin !== new URL(request.url).origin) {
+    return apiFailureResponse("INVALID_ORIGIN", "Yêu cầu không hợp lệ.", 403);
   }
 
   const key = clientKey(request);
   const now = Date.now();
   const current = attempts.get(key);
   if (current && current.expiresAt > now && current.count >= MAX_ATTEMPTS) {
-    return NextResponse.json(
-      { error: { code: "RATE_LIMITED", message: "Bạn đã thử đăng nhập quá nhiều lần. Hãy thử lại sau 15 phút." } },
-      { status: 429, headers: { "Retry-After": String(Math.ceil((current.expiresAt - now) / 1000)) } }
-    );
+    return apiFailureResponse("RATE_LIMITED", "Bạn đã thử đăng nhập quá nhiều lần. Hãy thử lại sau 15 phút.", 429, {
+      "Retry-After": String(Math.ceil((current.expiresAt - now) / 1000))
+    });
   }
 
   const parsed = await readJsonBody(request);
   if ("error" in parsed) {
-    return NextResponse.json({ error: { code: "INVALID_BODY", message: parsed.error } }, { status: 400 });
+    return apiFailureResponse("INVALID_BODY", parsed.error ?? "Nội dung gửi lên không hợp lệ.", 400);
   }
   const body = parsed.value && typeof parsed.value === "object" && !Array.isArray(parsed.value)
     ? parsed.value as Record<string, unknown>
     : {};
   const username = typeof body.username === "string" ? body.username : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (username.length > 320 || password.length < 1 || password.length > 1024) {
+  if (Object.keys(body).some((key) => key !== "username" && key !== "password")
+    || !username.trim() || username.length > 200 || password.length < 1 || password.length > 1024) {
     attempts.set(key, {
       count: current && current.expiresAt > now ? current.count + 1 : 1,
       expiresAt: current && current.expiresAt > now ? current.expiresAt : now + ATTEMPT_WINDOW_MS
     });
-    return NextResponse.json({ error: { code: "INVALID_CREDENTIALS", message: "Email hoặc mật khẩu không đúng." } }, { status: 401 });
+    return apiFailureResponse("INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu không đúng.", 401);
   }
 
   const result = await authenticateAdmin(username, password);
@@ -55,14 +56,11 @@ export async function POST(request: Request) {
         expiresAt: current && current.expiresAt > now ? current.expiresAt : now + ATTEMPT_WINDOW_MS
       });
     }
-    return NextResponse.json(
-      { error: { code: result.code, message: result.message } },
-      { status: result.status, headers: { "Cache-Control": "no-store" } }
-    );
+    return apiFailureResponse(result.code, result.message, result.status);
   }
 
   attempts.delete(key);
-  const response = NextResponse.json({ authenticated: true, user: { email: result.user.email } });
+  const response = NextResponse.json({ authenticated: true, user: { username: result.user.username, role: "admin" } });
   response.cookies.set(ADMIN_SESSION_COOKIE, result.value, adminSessionCookieOptions(result.maxAge));
   response.headers.set("Cache-Control", "no-store");
   return response;

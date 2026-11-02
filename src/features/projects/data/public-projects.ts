@@ -1,6 +1,7 @@
 import "server-only";
 
-import { supabaseRpc } from "@/lib/supabase-rest";
+import { unstable_cache } from "next/cache";
+import { postgresRpc } from "@/lib/postgres";
 import type {
   Project,
   ProjectGroup,
@@ -23,6 +24,41 @@ type RpcPage = {
   next?: Cursor | null;
 };
 
+const cachedProjectPage = unstable_cache(
+  async (locale: string, itemType: string | null, group: string | null, query: string | null, featured: boolean | null, limit: number, cursor: Cursor | null) =>
+    postgresRpc<RpcPage>("portfolio_public_projects", {
+      p_locale: locale,
+      p_item_type: itemType,
+      p_group_slug: group,
+      p_query: query,
+      p_featured: featured,
+      p_limit: limit,
+      p_after: cursor
+    }),
+  ["portfolio-public-project-page-v1"],
+  { revalidate: 60, tags: ["portfolio-projects"] }
+);
+
+const cachedProjectGroups = unstable_cache(
+  async (locale: string, itemType: string | null) =>
+    postgresRpc<{ locale?: ProjectLocale; data?: Record<string, unknown>[] }>(
+      "portfolio_public_project_groups",
+      { p_locale: locale, p_item_type: itemType }
+    ),
+  ["portfolio-public-project-groups-v1"],
+  { revalidate: 60, tags: ["portfolio-project-groups", "portfolio-projects"] }
+);
+
+const cachedProjectDetail = unstable_cache(
+  async (slug: string, locale: string) =>
+    postgresRpc<Record<string, unknown>>("portfolio_public_project_detail", {
+      p_slug: slug,
+      p_locale: locale
+    }),
+  ["portfolio-public-project-detail-v1"],
+  { revalidate: 60, tags: ["portfolio-projects"] }
+);
+
 export class InvalidProjectCursorError extends Error {
   constructor() {
     super("Invalid project cursor.");
@@ -39,7 +75,7 @@ function decodeCursor(value: string | null | undefined): Cursor | null {
       || typeof decoded.publishedAt !== "string"
       || Number.isNaN(Date.parse(decoded.publishedAt))
       || typeof decoded.id !== "string"
-      || !/^[0-9a-f-]{36}$/i.test(decoded.id)) throw new InvalidProjectCursorError();
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(decoded.id)) throw new InvalidProjectCursorError();
     return decoded as Cursor;
   } catch {
     throw new InvalidProjectCursorError();
@@ -124,15 +160,15 @@ function mapProject(row: Record<string, unknown>): Project {
 
 export async function getPublicProjectList(filters: ProjectListFilters): Promise<ProjectListResult> {
   const limit = Math.min(Math.max(filters.limit ?? 12, 1), 48);
-  const page = await supabaseRpc<RpcPage>("portfolio_public_projects", {
-    p_locale: filters.locale,
-    p_item_type: filters.itemType ?? null,
-    p_group_slug: filters.group ?? null,
-    p_query: filters.query?.trim().slice(0, 120) || null,
-    p_featured: filters.featured ?? null,
-    p_limit: limit,
-    p_after: decodeCursor(filters.cursor)
-  });
+  const page = await cachedProjectPage(
+    filters.locale,
+    filters.itemType ?? null,
+    filters.group ?? null,
+    filters.query?.trim().slice(0, 120) || null,
+    filters.featured ?? null,
+    limit,
+    decodeCursor(filters.cursor)
+  );
   const result = page.data ?? {};
 
   return {
@@ -147,10 +183,7 @@ export async function getPublicProjectList(filters: ProjectListFilters): Promise
 }
 
 export async function getPublicProjectGroups(locale: ProjectLocale, itemType?: "project" | "product") {
-  const result = await supabaseRpc<{ locale?: ProjectLocale; data?: Record<string, unknown>[] }>(
-    "portfolio_public_project_groups",
-    { p_locale: locale, p_item_type: itemType ?? null }
-  );
+  const result = await cachedProjectGroups(locale, itemType ?? null);
   return (result.data?.data ?? []).map((row): ProjectGroup => ({
     slug: String(row.slug ?? ""),
     name: String(row.name ?? ""),
@@ -162,9 +195,6 @@ export async function getPublicProjectGroups(locale: ProjectLocale, itemType?: "
 }
 
 export async function getPublicProjectBySlug(slug: string, locale: ProjectLocale): Promise<Project | null> {
-  const result = await supabaseRpc<Record<string, unknown>>("portfolio_public_project_detail", {
-    p_slug: slug,
-    p_locale: locale
-  });
+  const result = await cachedProjectDetail(slug, locale);
   return result.data && typeof result.data === "object" ? mapProject(result.data) : null;
 }

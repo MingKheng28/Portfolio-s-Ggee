@@ -11,7 +11,7 @@ Mở http://localhost:3000.
 
 ## Cá nhân hóa nội dung
 
-Nội dung ban đầu được đặt trong **src/features/portfolio/content/site.ts**. Thay các trường hồ sơ bằng thông tin đã xác minh; thêm dự án thật vào danh sách projects. Danh sách đang để trống có chủ ý để website không xuất bản tên dự án, số liệu hoặc thành tích minh họa như dữ liệu thật.
+Copy giao diện và một phần nội dung trang chủ nằm trong **src/features/portfolio/**. Danh sách dự án/tranh đọc từ PostgreSQL; bản nháp được quản lý trong **/admin** và chỉ mục đã xuất bản mới xuất hiện trên trang công khai. Không dùng số liệu, thành tích hoặc thông tin khách hàng chưa được xác minh.
 
 Giao diện tiếng Việt nằm trong **src/features/portfolio/content/copy.ts**. Chỉ thêm nội dung cá nhân khi đã có thông tin; không tạo số liệu, khách hàng hoặc kết quả thay cho chủ sở hữu.
 
@@ -28,12 +28,13 @@ Giao diện tiếng Việt nằm trong **src/features/portfolio/content/copy.ts*
 
 ## Dữ liệu và backend
 
-Migration PostgreSQL hiện có được ghi nhận là đã áp dụng vào Supabase production trong **docs/PORTFOLIO_BACKEND.md**. Dự án có giao diện admin tại `/admin`, đăng nhập bằng `ADMIN_USER` và `ADMIN_PASSWORD`, API đọc công khai, API quản trị nội dung và API nhận liên hệ. Các trang portfolio đọc hồ sơ, dự án và nội dung từ Supabase phía server khi kết nối được; `src/features/portfolio/content/site.ts` làm nội dung dự phòng.
+Các migration nền `001_portfolio.sql` và `002_project_groups.sql` cùng ba migration nghệ thuật `20261102112828_arts_catalog_and_seed_api.sql`, `20261102115756_media_upload_rate_limit_index.sql` và `20261102120134_lanyard_card_editor.sql` đã được áp dụng. Schema `public` có 22 bảng, tất cả đều bật RLS. Seed từ `docs/arts/` đã tạo 16 bản ghi tranh dạng `product` draft, 4 nhóm, 16 media asset, 16 tham chiếu gallery và 16 object trong bucket private. Các bản nháp xem được trong **/admin**; chưa xuất hiện trên `/projects` công khai vì quyền sử dụng của ảnh chưa được xác minh và chưa có bản nào được xuất bản. Mở `/admin` để vào trang đăng nhập; thông tin đăng nhập lấy từ `ADMIN_USER` và `ADMIN_PASSWORD` trong `.env`, phiên được mã hóa bằng `AUTH_SECRET`. API public chỉ đọc nội dung đã xuất bản; API quản trị cần phiên admin hợp lệ.
 
-Sao chép các biến trong **.env.example** vào `.env`, thay tất cả giá trị mẫu, rồi chạy `pnpm dev`. Cần cấu hình `SUPABASE_SECRET_KEY` (hoặc khóa cũ `SUPABASE_SERVICE_ROLE_KEY`) hợp lệ để dashboard đọc/ghi dữ liệu và các public API truy vấn database. Khóa này chỉ được dùng ở server; không đưa khóa bí mật vào biến `NEXT_PUBLIC_*` hoặc mã trình duyệt. Hồ sơ, cài đặt và nội dung cần có dữ liệu trong các bảng tương ứng trước khi API trả về nội dung.
+Sao chép các biến trong **.env.example** vào `.env`, thay tất cả giá trị mẫu, rồi chạy `pnpm dev`. Database dùng PostgreSQL qua `DATABASE_URL` lấy ở Supabase Connect, chọn **Transaction pooler**; chuỗi kết nối chỉ được dùng trên server. `SUPABASE_SECRET_KEY` cũng chỉ ở server và được dùng cho Storage; không đưa khóa bí mật vào `NEXT_PUBLIC_*` hoặc mã trình duyệt. `pnpm seed:arts` chỉ chạy dry-run theo mặc định. Trước mỗi lần `--apply`, kiểm tra migration và target; Production chỉ chấp nhận khi người vận hành bật biến/cờ cho phép riêng và xác nhận đúng project ref.
 
 ## Tài liệu dự án
 
 - **docs/KE_HOACH_PORTFOLIO.md** — roadmap chính và tiêu chí nghiệm thu.
 - **docs/PORTFOLIO_BACKEND.md** — đánh giá schema, mô hình dữ liệu và hợp đồng API đề xuất.
+- **docs/TASK_ARTS_PROJECTS_API_SEED.md** — đặc tả API, seed, admin UI và tiêu chí nghiệm thu cho artwork.
 - **docs/DESIGN.md** — nguyên tắc giao diện và tùy biến.

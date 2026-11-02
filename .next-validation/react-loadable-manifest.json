@@ -1,0 +1,30 @@
+{
+  "..\\node_modules\\.pnpm\\next@15.5.25_@types+node@22_ff8bb578e00f9da2d74414181500a273\\node_modules\\next\\dist\\client\\index.js -> ../pages/_app": {
+    "id": 6519,
+    "files": [
+      "static/chunks/6519.a45bd86782d1435c.js"
+    ]
+  },
+  "..\\node_modules\\.pnpm\\next@15.5.25_@types+node@22_ff8bb578e00f9da2d74414181500a273\\node_modules\\next\\dist\\client\\index.js -> ../pages/_error": {
+    "id": 9394,
+    "files": [
+      "static/chunks/9394.a0bdb52809125e6d.js"
+    ]
+  },
+  "components\\layout\\PortfolioIntro.tsx -> @/components/effects/WarpText": {
+    "id": 3618,
+    "files": [
+      "static/css/211c3f030e869b5a.css",
+      "static/chunks/6360.66b7e7248e883280.js",
+      "static/chunks/1237.f3e86bb5549f828b.js"
+    ]
+  },
+  "features\\portfolio\\components\\visual\\LanyardStage.tsx -> ./Lanyard": {
+    "id": 8734,
+    "files": [
+      "static/chunks/d02cf09b.25b69b08fa5a5bc9.js",
+      "static/chunks/c23c07e0.53c028c8c4b001ce.js",
+      "static/chunks/8734.379d266e2c7644db.js"
+    ]
+  }
+}

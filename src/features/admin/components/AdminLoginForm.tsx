@@ -40,10 +40,14 @@ export function AdminLoginForm() {
       <input
         autoComplete="username"
         autoFocus
+        autoCapitalize="none"
+        autoCorrect="off"
         id="admin-username"
         name="username"
         onChange={(event) => setUsername(event.target.value)}
         required
+        spellCheck={false}
+        type="text"
         value={username}
       />
 
@@ -64,7 +68,7 @@ export function AdminLoginForm() {
         <span>{submitting ? "Đang xác thực…" : "Vào trang quản trị"}</span>
         {!submitting && <span aria-hidden="true">↗</span>}
       </button>
-      <p className="admin-login-form__note">Phiên đăng nhập được mã hóa và tự kết thúc sau 8 giờ.</p>
+      <p className="admin-login-form__note">Dùng thông tin đăng nhập được cấu hình riêng trên server.</p>
     </form>
   );
 }
