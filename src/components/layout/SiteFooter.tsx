@@ -1,11 +1,16 @@
 import Link from "next/link";
+import type { PortfolioProfile } from "@/features/portfolio/model";
 import { copy } from "@/features/portfolio/content/copy";
 import { site } from "@/features/portfolio/content/site";
 
-export function SiteFooter() {
-  const brand = site.profile.displayName === "Tên của bạn"
-    ? copy.brand
-    : site.profile.displayName;
+/**
+ * The Home page passes the profile it already loaded so footer branding can
+ * never drift from the header/hero. Pages without a loaded profile keep the
+ * static fallback.
+ */
+export function SiteFooter({ profile }: { profile?: PortfolioProfile }) {
+  const displayName = profile?.displayName ?? site.profile.displayName;
+  const brand = displayName === "Tên của bạn" ? copy.brand : displayName;
 
   return (
     <footer className="site-footer">

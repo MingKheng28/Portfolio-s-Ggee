@@ -73,6 +73,11 @@ export const copy = {
     eyebrow: "Kinh nghiệm",
     title: "Hành trình làm việc"
   },
+  certificates: {
+    eyebrow: "Chứng chỉ & thành tích",
+    title: "Bằng cấp và chứng chỉ",
+    intro: "Những chứng chỉ, bằng cấp và giấy khen được cập nhật dần theo hành trình học tập và làm việc."
+  },
   visuals: {
     eyebrow: "Chất liệu",
     title: "Sắc cherry trên nền giấy ngà",

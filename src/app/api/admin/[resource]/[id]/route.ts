@@ -3,6 +3,7 @@ import { getAdminResource } from "@/lib/admin-resources";
 import { readJsonBody, requireAdminApi } from "@/lib/admin-api";
 import { filterResourcePayload } from "@/lib/admin-resources";
 import { postgresQuery, safeDatabaseError } from "@/lib/postgres";
+import { revalidateResourceHomeImpact } from "@/features/home/server/revalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     );
     const row = result.rows[0] ?? null;
     if (!row) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Không tìm thấy bản ghi." } }, { status: 404 });
+    revalidateResourceHomeImpact(key);
     return NextResponse.json({ data: row });
   } catch (error) {
     return failure(error);
@@ -87,6 +89,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
 
   try {
     await postgresQuery(`DELETE FROM ${identifier(resource.table)} WHERE ${identifier(resource.primaryKey)} = $1`, [id]);
+    revalidateResourceHomeImpact(key);
     return new Response(null, { status: 204 });
   } catch (error) {
     return failure(error);

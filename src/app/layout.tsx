@@ -4,8 +4,10 @@ import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/newsreader/opsz-italic.css";
 import "@fontsource/allura/index.css";
 import { PortfolioIntro } from "@/components/layout/PortfolioIntro";
+import { SmoothWheelScroll } from "@/components/effects/SmoothWheelScroll";
 import { getPortfolioContent } from "@/features/portfolio/data/portfolio";
 import "@/features/portfolio/components/visual/Lanyard.css";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -31,6 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="vi">
       <body>
+        <SmoothWheelScroll />
         <PortfolioIntro />
         {children}
       </body>

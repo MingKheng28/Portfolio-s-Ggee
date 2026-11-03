@@ -20,12 +20,44 @@
   },
   "dynamicRoutes": [
     {
+      "page": "/admin/home/[section]",
+      "regex": "^/admin/home/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPsection": "nxtPsection"
+      },
+      "namedRegex": "^/admin/home/(?<nxtPsection>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/admin/projects/[id]",
       "regex": "^/admin/projects/([^/]+?)(?:/)?$",
       "routeKeys": {
         "nxtPid": "nxtPid"
       },
       "namedRegex": "^/admin/projects/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/certificates/[id]",
+      "regex": "^/api/admin/certificates/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/certificates/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/certificates/[id]/publish",
+      "regex": "^/api/admin/certificates/([^/]+?)/publish(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/certificates/(?<nxtPid>[^/]+?)/publish(?:/)?$"
+    },
+    {
+      "page": "/api/admin/certificates/[id]/unpublish",
+      "regex": "^/api/admin/certificates/([^/]+?)/unpublish(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/certificates/(?<nxtPid>[^/]+?)/unpublish(?:/)?$"
     },
     {
       "page": "/api/admin/media/[id]",
@@ -153,16 +185,46 @@
       "namedRegex": "^/admin(?:/)?$"
     },
     {
+      "page": "/admin/api",
+      "regex": "^/admin/api(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/api(?:/)?$"
+    },
+    {
+      "page": "/admin/certificates",
+      "regex": "^/admin/certificates(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/certificates(?:/)?$"
+    },
+    {
       "page": "/admin/dashboard",
       "regex": "^/admin/dashboard(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/admin/dashboard(?:/)?$"
     },
     {
+      "page": "/admin/home",
+      "regex": "^/admin/home(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/home(?:/)?$"
+    },
+    {
       "page": "/admin/login",
       "regex": "^/admin/login(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/admin/login(?:/)?$"
+    },
+    {
+      "page": "/admin/media",
+      "regex": "^/admin/media(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/media(?:/)?$"
+    },
+    {
+      "page": "/admin/messages",
+      "regex": "^/admin/messages(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/messages(?:/)?$"
     },
     {
       "page": "/admin/project-groups",

@@ -1,0 +1,108 @@
+$ next dev
+   ▲ Next.js 15.5.25
+   - Local:        http://localhost:3000
+   - Network:      http://169.254.83.107:3000
+   - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 1540ms
+ ○ Compiling /admin/login ...
+ ✓ Compiled /admin/login in 2.5s (964 modules)
+ GET /admin/login 200 in 4455ms
+ GET /admin/login 200 in 1010ms
+ ○ Compiling / ...
+ ✓ Compiled / in 1445ms (957 modules)
+Image with src "/api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00" is using a query string which is not configured in images.localPatterns. This config will be required starting in Next.js 16.
+Read more: https://nextjs.org/docs/messages/next-image-unconfigured-localpatterns
+ GET / 200 in 2623ms
+ ✓ Compiled /api/v1/home-config in 247ms (937 modules)
+ GET /api/v1/home-config 200 in 506ms
+ ⚠ Found a change in next.config.ts. Restarting the server to apply the changes...
+   ▲ Next.js 15.5.25
+   - Local:        http://localhost:3000
+   - Network:      http://169.254.83.107:3000
+   - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 1514ms
+ ○ Compiling / ...
+ ✓ Compiled / in 2.7s (931 modules)
+Image with src "/api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00" is using a query string which is not configured in images.localPatterns. This config will be required starting in Next.js 16.
+Read more: https://nextjs.org/docs/messages/next-image-unconfigured-localpatterns
+ GET / 200 in 4778ms
+ ○ Compiling /api/v1/lanyard/card.svg ...
+ ✓ Compiled /api/v1/lanyard/card.svg in 563ms (918 modules)
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 1845ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 668ms
+ GET /api/v1/lanyard/card.svg?side=back&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 745ms
+ GET / 200 in 1693ms
+ ○ Compiling /projects ...
+ ✓ Compiled /projects in 654ms (986 modules)
+ GET /projects 200 in 2026ms
+ ✓ Compiled /api/v1/project-groups in 442ms (950 modules)
+ GET /api/v1/project-groups?locale=vi 200 in 542ms
+ GET /api/v1/projects?locale=vi&limit=12 200 in 651ms
+ ✓ Compiled in 560ms (964 modules)
+ GET /projects 200 in 1066ms
+ GET / 200 in 1355ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 867ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 1033ms
+ ✓ Compiled /admin/login in 390ms (975 modules)
+ GET /admin/login 200 in 1561ms
+ ✓ Compiled /api/admin/auth/login in 258ms (978 modules)
+ POST /api/admin/auth/login 401 in 300ms
+ ✓ Compiled in 199ms (978 modules)
+ POST /api/admin/auth/login 200 in 26ms
+ ✓ Compiled /admin/dashboard in 416ms (1014 modules)
+ ✓ Compiled /api/admin/overview in 350ms (1002 modules)
+ GET /admin/dashboard 200 in 1416ms
+ GET /admin/dashboard 200 in 1938ms
+ GET /api/admin/overview 200 in 1913ms
+ GET /api/admin/overview 200 in 1999ms
+ ✓ Compiled /admin/home in 335ms (1012 modules)
+ ✓ Compiled /api/admin/home-config in 260ms (1015 modules)
+ GET /admin/home 200 in 1247ms
+ GET /api/admin/home-config 200 in 1395ms
+ GET /api/admin/home-config 200 in 1492ms
+Image with src "/api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00" is using a query string which is not configured in images.localPatterns. This config will be required starting in Next.js 16.
+Read more: https://nextjs.org/docs/messages/next-image-unconfigured-localpatterns
+ GET / 200 in 1182ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 991ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 639ms
+ GET /api/v1/lanyard/card.svg?side=back&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 826ms
+ PATCH /api/admin/home-config 200 in 1849ms
+ GET /admin/home 200 in 1013ms
+ GET / 200 in 1055ms
+ GET / 200 in 1007ms
+ GET / 200 in 1057ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 1122ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 609ms
+ GET /api/v1/lanyard/card.svg?side=back&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 764ms
+ GET / 200 in 1548ms
+ GET / 200 in 1020ms
+ GET /projects 200 in 1197ms
+ GET /api/v1/projects?locale=vi&limit=12 200 in 118ms
+ GET /api/v1/project-groups?locale=vi 200 in 203ms
+ GET / 200 in 1713ms
+ GET / 200 in 1567ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 910ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 777ms
+ GET /api/v1/lanyard/card.svg?side=back&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 823ms
+ GET / 200 in 1538ms
+ GET /projects 200 in 1185ms
+ GET /api/v1/projects?locale=vi&limit=12 200 in 102ms
+ GET /api/v1/project-groups?locale=vi 200 in 187ms
+ GET / 200 in 1021ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 872ms
+ GET /api/v1/lanyard/card.svg?side=back&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 749ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 653ms
+ GET / 200 in 1035ms
+ ✓ Compiled /_not-found in 342ms (981 modules)
+ GET / 404 in 1219ms
+Image with src "/api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00" is using a query string which is not configured in images.localPatterns. This config will be required starting in Next.js 16.
+Read more: https://nextjs.org/docs/messages/next-image-unconfigured-localpatterns
+ GET / 200 in 1904ms
+ ✓ Compiled /api/v1/lanyard/card.svg in 270ms (620 modules)
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 1918ms
+ GET /api/v1/lanyard/card.svg?side=back&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 728ms
+ GET /api/v1/lanyard/card.svg?side=front&v=2026-11-02%2013%3A00%3A03.477321%2B00 200 in 787ms

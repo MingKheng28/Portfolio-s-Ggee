@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { PortfolioNavigation } from "@/components/navigation/PortfolioNavigation";
+import { getHomeViewConfig } from "@/features/home/server/home-config";
 
-export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
+export async function SiteHeader({ overlay = false }: { overlay?: boolean }) {
+  const { navigation } = await getHomeViewConfig();
+
   return (
     <>
       <a className="skip-link" href="#main-content">Bỏ qua đến nội dung</a>
@@ -11,7 +14,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
             <span className="site-signature__name">gi<em>gi</em></span>
           </Link>
           <div className="site-header__nav">
-            <PortfolioNavigation />
+            <PortfolioNavigation items={navigation} />
           </div>
         </div>
       </header>

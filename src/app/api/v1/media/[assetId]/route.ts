@@ -33,18 +33,19 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!uuidPattern.test(assetId)) return notFound();
 
   try {
-    const assetResult = await postgresQuery<AssetRow & { cover_used: boolean; gallery_used: boolean; lanyard_used: boolean }>(`
+    const assetResult = await postgresQuery<AssetRow & { cover_used: boolean; gallery_used: boolean; lanyard_used: boolean; certificate_used: boolean }>(`
       SELECT ma.id, ma.storage_key, ma.mime_type, ma.byte_size, ma.width, ma.height, ma.sha256,
         EXISTS (SELECT 1 FROM projects p WHERE p.cover_asset_id = ma.id AND p.status = 'published' AND p.published_at IS NOT NULL
           AND (p.group_id IS NULL OR EXISTS (SELECT 1 FROM project_groups g WHERE g.id = p.group_id AND g.is_public))) AS cover_used,
         EXISTS (SELECT 1 FROM project_media pm JOIN projects p ON p.id = pm.project_id WHERE pm.asset_id = ma.id
           AND p.status = 'published' AND p.published_at IS NOT NULL
           AND (p.group_id IS NULL OR EXISTS (SELECT 1 FROM project_groups g WHERE g.id = p.group_id AND g.is_public))) AS gallery_used,
-        EXISTS (SELECT 1 FROM portfolio_lanyard l WHERE l.portrait_asset_id = ma.id OR l.logo_asset_id = ma.id) AS lanyard_used
+        EXISTS (SELECT 1 FROM portfolio_lanyard l WHERE l.portrait_asset_id = ma.id OR l.logo_asset_id = ma.id) AS lanyard_used,
+        EXISTS (SELECT 1 FROM portfolio_certificates pc WHERE pc.image_asset_id = ma.id AND pc.status = 'published' AND pc.published_at IS NOT NULL) AS certificate_used
       FROM media_assets ma WHERE ma.id = $1::uuid LIMIT 1
     `, [assetId]);
     const asset = assetResult.rows[0];
-    if (!asset || (!asset.cover_used && !asset.gallery_used && !asset.lanyard_used)
+    if (!asset || (!asset.cover_used && !asset.gallery_used && !asset.lanyard_used && !asset.certificate_used)
       || !allowedMimeTypes.has(asset.mime_type) || asset.byte_size <= 0 || asset.byte_size > 15 * 1024 * 1024) {
       return notFound();
     }

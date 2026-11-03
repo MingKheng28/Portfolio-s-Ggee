@@ -24,6 +24,7 @@ export const site: PortfolioContent = {
     portraitImage: ""
   },
   projects: [],
+  certificates: [],
   capabilities: [],
   experiences: [],
   socialLinks: [],

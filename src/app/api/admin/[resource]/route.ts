@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { filterResourcePayload, getAdminResource } from "@/lib/admin-resources";
 import { readJsonBody, requireAdminApi } from "@/lib/admin-api";
 import { postgresQuery, safeDatabaseError } from "@/lib/postgres";
+import { revalidateResourceHomeImpact } from "@/features/home/server/revalidate";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       `INSERT INTO ${identifier(resource.table)} (${columns.join(", ")}) VALUES (${placeholders}) RETURNING *`,
       entries.map(([, value]) => value)
     );
+    revalidateResourceHomeImpact(key);
     return NextResponse.json({ data: result.rows[0] ?? null }, { status: 201 });
   } catch (error) {
     return failure(error);
@@ -121,6 +123,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     );
     const row = result.rows[0] ?? null;
     if (!row) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Chưa có dữ liệu để cập nhật." } }, { status: 404 });
+    revalidateResourceHomeImpact(key);
     return NextResponse.json({ data: row });
   } catch (error) {
     return failure(error);

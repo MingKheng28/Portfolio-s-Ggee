@@ -2,6 +2,8 @@ import "server-only";
 
 import { cache } from "react";
 import { site } from "@/features/portfolio/content/site";
+import type { PublicCertificate } from "@/features/certificates/model";
+import { getPublicCertificates } from "@/features/certificates/data/public-certificates";
 import type { Experience, PortfolioContent, PortfolioFaq, ProcessStep, Service, SocialLink } from "@/features/portfolio/model";
 import type { Project } from "@/features/projects/model";
 import { getDatabaseStatus, postgresQuery } from "@/lib/postgres";
@@ -83,14 +85,23 @@ async function readProjects() {
   });
 }
 
+async function readCertificates(): Promise<PublicCertificate[]> {
+  try {
+    return await getPublicCertificates();
+  } catch {
+    return [];
+  }
+}
+
 export const getPortfolioContent = cache(async (): Promise<PortfolioContent> => {
   const connection = getDatabaseStatus();
   if (!connection.configured) return site;
 
-  const [profiles, settings, projects, skills, services, process, experiences, socialLinks, faqs, lanyardRows] = await Promise.all([
+  const [profiles, settings, projects, certificates, skills, services, process, experiences, socialLinks, faqs, lanyardRows] = await Promise.all([
     readRows("SELECT full_name, display_name, headline, intro, biography, email, location, availability, seo_title, seo_description FROM portfolio_profile WHERE id = 1"),
     readRows("SELECT hero_eyebrow, hero_title, hero_emphasis, work_intro, services_intro, contact_intro FROM site_settings WHERE id = 1"),
     readProjects(),
+    readCertificates(),
     readRows("SELECT name FROM skills WHERE is_public ORDER BY sort_order, name"),
     readRows("SELECT title, description FROM services WHERE is_public ORDER BY sort_order, title"),
     readRows("SELECT title, detail FROM process_steps WHERE is_public ORDER BY sort_order, title"),
@@ -134,6 +145,7 @@ export const getPortfolioContent = cache(async (): Promise<PortfolioContent> => 
       seoDescription: text(profile.seo_description) || undefined
     } : site.profile,
     projects,
+    certificates,
     capabilities: skills?.map((row) => text(row.name)).filter(Boolean) ?? site.capabilities,
     experiences: mappedExperiences ?? site.experiences,
     socialLinks: mappedSocialLinks ?? site.socialLinks,

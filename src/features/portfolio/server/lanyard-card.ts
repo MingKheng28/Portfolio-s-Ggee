@@ -122,13 +122,13 @@ export function buildLanyardCardSvg(content: LanyardCardContent, face: "front" |
 
   const facultyOffset = (faculty.length - 1) * 30;
   const front = `${photo}
-    <text x="32" y="579" fill="#fff" font-size="28" font-weight="600" letter-spacing=".35" font-family="Arial, Helvetica, sans-serif">${label}</text>
-    <text x="32" y="622" fill="#fff" font-size="22" font-weight="700" letter-spacing=".5" font-family="Arial, Helvetica, sans-serif">FACULTY OF</text>
-    ${faculty.map((line, index) => `<text x="32" y="${657 + index * 30}" fill="#fff" font-size="31" font-weight="700" letter-spacing=".2" font-family="Arial, Helvetica, sans-serif">${escapeXml(line)}</text>`).join("")}
-    <text x="32" y="${723 + facultyOffset}" fill="#fff" font-size="24" font-weight="650" font-family="Arial, Helvetica, sans-serif">${holder}</text>
-    <text x="32" y="${778 + facultyOffset}" fill="#fff" font-size="21" font-weight="550" font-family="Arial, Helvetica, sans-serif">${program}</text>
-    <text x="32" y="${833 + facultyOffset}" fill="#fff" font-size="20" font-weight="600" letter-spacing=".45" font-family="Arial, Helvetica, sans-serif">${code}</text>
-    <text x="32" y="${888 + facultyOffset}" fill="#fff" fill-opacity=".96" font-size="19" font-weight="550" font-family="Arial, Helvetica, sans-serif">${year}</text>`;
+    <text x="32" y="584" fill="#fff" font-size="30" font-weight="600" letter-spacing=".55" font-family="Arial, Helvetica, sans-serif">${label}</text>
+    <text x="32" y="632" fill="#fff" font-size="23" font-weight="700" letter-spacing=".7" font-family="Arial, Helvetica, sans-serif">FACULTY OF</text>
+    ${faculty.map((line, index) => `<text x="32" y="${674 + index * 30}" fill="#fff" font-size="33" font-weight="700" letter-spacing=".35" font-family="Arial, Helvetica, sans-serif">${escapeXml(line)}</text>`).join("")}
+    <text x="32" y="${740 + facultyOffset}" fill="#fff" font-size="25" font-weight="650" letter-spacing=".2" font-family="Arial, Helvetica, sans-serif">${holder}</text>
+    <text x="32" y="${800 + facultyOffset}" fill="#fff" font-size="22.5" font-weight="550" letter-spacing=".3" font-family="Arial, Helvetica, sans-serif">${program}</text>
+    <text x="32" y="${860 + facultyOffset}" fill="#fff" font-size="21.5" font-weight="600" letter-spacing=".65" font-family="Arial, Helvetica, sans-serif">${code}</text>
+    <text x="32" y="${920 + facultyOffset}" fill="#fff" fill-opacity=".96" font-size="20" font-weight="550" letter-spacing=".2" font-family="Arial, Helvetica, sans-serif">${year}</text>`;
 
   const back = `<circle cx="214" cy="302" r="92" fill="#fff" fill-opacity=".96"/>
     ${logo ? cardImage(logo, { x: 150, y: 237, width: 128, height: 128, contain: true }) : officialCrest ? cardImage(officialCrest, { x: 148, y: 228, width: 132, height: 150, contain: true }) : `<path d="M166 344V260h25l24 34 24-34h25v84h-23v-49l-26 34-26-34v49z" fill="#f30d43"/>`}

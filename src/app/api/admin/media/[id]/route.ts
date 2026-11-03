@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { postgresQuery, postgresRpc } from "@/lib/postgres";
 import { supabaseStorageFetch } from "@/lib/supabase-rest";
 import { revalidatePortfolioProjects } from "@/features/projects/server/revalidate";
+import { revalidateCertificates } from "@/features/certificates/server/revalidate";
 import { apiErrorResponse, apiFailureResponse, validationResponse } from "@/lib/api-response";
 import { readJsonBody, requireAdminApi } from "@/lib/admin-api";
 
@@ -97,6 +98,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     `, [id]);
     await postgresRpc("portfolio_admin_update_media_alt", { p_asset_id: id, p_translations: translations });
     references.rows.forEach((row) => revalidatePortfolioProjects(row.slug));
+    revalidateCertificates();
     return NextResponse.json({ data: { assetId: id, translations } }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return apiErrorResponse(error);
@@ -123,7 +125,8 @@ export async function DELETE(request: Request, { params }: RouteContext) {
         OR EXISTS (SELECT 1 FROM project_media WHERE asset_id = $1::uuid)
         OR EXISTS (SELECT 1 FROM portfolio_profile WHERE portrait_asset_id = $1::uuid OR resume_asset_id = $1::uuid)
         OR EXISTS (SELECT 1 FROM site_settings WHERE hero_image_asset_id = $1::uuid)
-        OR EXISTS (SELECT 1 FROM portfolio_lanyard WHERE portrait_asset_id = $1::uuid OR logo_asset_id = $1::uuid) AS in_use`, [id]);
+        OR EXISTS (SELECT 1 FROM portfolio_lanyard WHERE portrait_asset_id = $1::uuid OR logo_asset_id = $1::uuid)
+        OR EXISTS (SELECT 1 FROM portfolio_certificates WHERE image_asset_id = $1::uuid) AS in_use`, [id]);
       if (usage.rows[0]?.in_use) {
         await client.query("ROLLBACK");
         return apiFailureResponse("MEDIA_IN_USE", "Ảnh còn được gắn với nội dung. Gỡ ảnh khỏi mọi mục trước khi xóa.", 409);

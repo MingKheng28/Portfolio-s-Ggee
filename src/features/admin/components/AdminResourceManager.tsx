@@ -89,9 +89,9 @@ function fieldType(resource: ResourceKey, field: string): FieldType {
   return "text";
 }
 
-function editableDraft(resource: ResourceKey, row: Row, projectGroupsEnabled: boolean) {
-  const fields = editableFields[resource].filter((field) => projectGroupsEnabled || !["group_id", "item_type"].includes(field));
-  return Object.fromEntries(fields.map((field) => [field, booleanFields.has(field) ? row[field] === true : dateFields.has(field) && row[field] == null ? null : row[field] ?? ""]));
+function editableDraft(resource: ResourceKey, row: Row, projectGroupsEnabled: boolean, fields: readonly string[]) {
+  const editable = fields.filter((field) => projectGroupsEnabled || !["group_id", "item_type"].includes(field));
+  return Object.fromEntries(editable.map((field) => [field, booleanFields.has(field) ? row[field] === true : dateFields.has(field) && row[field] == null ? null : row[field] ?? ""]));
 }
 
 function newDraft(resource: ResourceKey, projectGroupsEnabled: boolean) {
@@ -105,7 +105,11 @@ function rowLabel(resource: ResourceKey, row: Row, index: number) {
   return typeof value === "string" ? value : `${resourceLabels[resource]} ${index + 1}`;
 }
 
-export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
+export function AdminResourceManager({ resource, fields: fieldFilter, title, description }: { resource: ResourceKey; fields?: readonly string[]; title?: string; description?: string }) {
+  const visibleFields = useMemo(
+    () => (fieldFilter ? editableFields[resource].filter((field) => fieldFilter.includes(field)) : editableFields[resource]),
+    [resource, fieldFilter]
+  );
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState<Row | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -138,7 +142,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
         : result[0] ?? null;
       setSelected(nextSelected);
       setIsNew(false);
-      setDraft(nextSelected ? editableDraft(resource, nextSelected, nextProjectGroupsEnabled) : newDraft(resource, nextProjectGroupsEnabled));
+      setDraft(nextSelected ? editableDraft(resource, nextSelected, nextProjectGroupsEnabled, visibleFields) : newDraft(resource, nextProjectGroupsEnabled));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không tải được dữ liệu.");
       setRows([]);
@@ -146,7 +150,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
     } finally {
       setLoading(false);
     }
-  }, [resource, resourceUrl]);
+  }, [resource, resourceUrl, visibleFields]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -156,7 +160,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
     setSelected(row);
     setIsNew(false);
     setNotice("");
-    setDraft(editableDraft(resource, row, projectGroupsEnabled));
+    setDraft(editableDraft(resource, row, projectGroupsEnabled, visibleFields));
   }
 
   function startNew() {
@@ -171,7 +175,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
     setSaving(true);
     setError("");
     setNotice("");
-    const missing = (isNew ? requiredFields[resource] ?? [] : []).find((field) => {
+    const missing = (isNew ? (requiredFields[resource] ?? []).filter((field) => visibleFields.includes(field)) : []).find((field) => {
       const value = draft[field];
       return value === undefined || value === null || value === "";
     });
@@ -233,12 +237,13 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
   }
 
   return (
-    <section className="admin-resource" aria-label={`Quản lý ${resourceLabels[resource]}`}>
+    <section className="admin-resource" aria-label={`Quản lý ${title ?? resourceLabels[resource]}`}>
       <div className="admin-resource__list admin-panel">
         <div className="admin-resource__list-heading">
-          <div><p className="admin-kicker">NỘI DUNG</p><h2>{resourceLabels[resource]}</h2></div>
+          <div><p className="admin-kicker">NỘI DUNG</p><h2>{title ?? resourceLabels[resource]}</h2></div>
           <span className="admin-count">{rows.length}</span>
         </div>
+        {description && <p className="admin-resource__description">{description}</p>}
         {canCreate && <button className="admin-button admin-button--quiet admin-resource__new" onClick={startNew} type="button">＋ Tạo mục mới</button>}
         <div className="admin-resource__rows" aria-busy={loading}>
           {loading ? <p className="admin-muted">Đang tải dữ liệu…</p> : orderedRows.length === 0 ? (
@@ -286,7 +291,7 @@ export function AdminResourceManager({ resource }: { resource: ResourceKey }) {
 
         {resource !== "media" && (selected || isNew) && (
           <div className="admin-fields">
-            {editableFields[resource].filter((field) => projectGroupsEnabled || !["group_id", "item_type"].includes(field)).map((field) => {
+            {visibleFields.filter((field) => projectGroupsEnabled || !["group_id", "item_type"].includes(field)).map((field) => {
               const type = fieldType(resource, field);
               const value = draft[field];
               if (type === "checkbox") return <label className="admin-field-check" key={field}><input checked={value === true} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.checked }))} type="checkbox" /><span>{fieldLabels[field] ?? field}</span></label>;

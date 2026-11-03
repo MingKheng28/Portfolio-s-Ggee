@@ -27,6 +27,9 @@
 | --- | --- | --- |
 | `portfolio_profile` | Một hồ sơ: họ tên, tên hiển thị, vai trò, giới thiệu, tiểu sử, email, địa điểm, ảnh, CV, SEO | `name`, `role`, `intro`, `about`, `email`, `location` |
 | `portfolio_lanyard` | Một thẻ trên Home: tên trường, loại thẻ, chủ thẻ, khoa, ngành, mã số, niên khóa, ảnh chân dung và logo | Mặt thẻ lanyard ở phần mở đầu portfolio |
+| `portfolio_certificates` | Thư viện chứng chỉ, bằng cấp, giấy khen dạng ảnh: label nội bộ, loại, tham chiếu `media_assets`, thứ tự, draft/published/archived | Chỉ mục đã xuất bản hiện trong gallery Home; label và loại chỉ dùng quản trị |
+| `portfolio_home_sections` | Thứ tự và trạng thái bật của 11 section Home; khóa là allowlist trong `src/features/home/config.ts`, database chỉ chọn order/visibility | Seed theo thứ tự Home đang chạy; hero và contact bị ghim ở hai đầu |
+| `portfolio_navigation_items` | Menu header công khai: khóa ổn định, nhãn, đích section/route trong allowlist, thứ tự, bật/tắt | Seed 4 mục Home/About/Work/Contact như menu hard-code cũ |
 | `site_settings` | Copy của hero và lời dẫn từng phần | Các chuỗi đang hard-code ở `app/page.tsx` |
 | `projects` | Dự án với slug, nội dung, năm, URL, ảnh bìa, trạng thái, thứ tự | `projects` |
 | `media_assets`, `project_media` | Metadata file và gallery ảnh dự án | 16 ảnh từ `docs/arts/` trong bucket private, gắn với 16 bản nháp |
@@ -47,6 +50,7 @@ erDiagram
   portfolio_profile }o--o| media_assets : portrait_resume
   portfolio_lanyard }o--o| media_assets : portrait_logo
   site_settings }o--o| media_assets : hero
+  portfolio_certificates }o--|| media_assets : image
   projects }o--o| media_assets : cover
   projects ||--o{ project_media : has
   media_assets ||--o{ project_media : used_in
@@ -69,11 +73,14 @@ Các endpoint công khai chỉ trả trường đã chọn, không trả bản n
 | `GET /api/v1/projects/{slug}` | Công khai | Chi tiết dự án đã xuất bản, ảnh, kỹ năng |
 | `GET /api/v1/project-groups` | Công khai | Nhóm dự án đang hiển thị |
 | `GET /api/v1/content` | Công khai | Năng lực, dịch vụ, quy trình, kinh nghiệm, FAQ và liên kết |
-| `GET /api/v1/media/{assetId}` | Công khai | Ảnh đang được gắn với dự án đã xuất bản hoặc thẻ lanyard |
+| `GET /api/v1/home-config` | Công khai | Thứ tự và trạng thái bật của các section Home cùng menu header đang hiệu lực |
+| `GET /api/v1/certificates` | Công khai | Gallery chứng chỉ đã xuất bản; chỉ id, ảnh, alt text và kích thước |
+| `GET /api/v1/media/{assetId}` | Công khai | Ảnh đang được gắn với dự án đã xuất bản, thẻ lanyard hoặc chứng chỉ đã xuất bản |
 | `POST /api/v1/contact` | Công khai, giới hạn tần suất | Nhận tin nhắn; kiểm tra độ dài, email, chống spam; trả `201` hoặc `202` |
 | `GET /api/admin/overview` | Admin | Số dự án nháp/xuất bản, số tin mới |
 | `POST /api/admin/auth/login` · `GET /api/admin/auth/session` · `POST /api/admin/auth/logout` | Admin | Tạo, kiểm tra và kết thúc phiên |
 | `GET/PATCH /api/admin/lanyard` | Admin | Chỉnh sửa thông tin, ảnh chân dung và logo trên thẻ |
+| `GET/PATCH /api/admin/home-config` | Admin | Đọc và lưu menu header cùng thứ tự/hiển thị section Home; PATCH validate allowlist section/target, có chống stale write qua `expectedSectionsUpdatedAt`/`expectedNavigationUpdatedAt` |
 | `GET/POST /api/admin/{resource}` | Admin | Đọc danh sách hoặc tạo mục nội dung |
 | `GET/PATCH /api/admin/{resource}` | Admin | Đọc hoặc cập nhật hồ sơ/cài đặt đơn |
 | `GET/PATCH/DELETE /api/admin/{resource}/{id}` | Admin | Quản lý bản ghi nội dung theo ID |
@@ -81,6 +88,7 @@ Các endpoint công khai chỉ trả trường đã chọn, không trả bản n
 | `GET/PATCH/DELETE /api/admin/projects/{id}` | Admin | Sửa, lưu trữ hoặc xóa theo chính sách |
 | `POST /api/admin/projects/{id}/{publish,unpublish,rights-approval}` · `PUT /api/admin/projects/{id}/media` | Admin | Vòng đời xuất bản, quyền artwork và ảnh dự án |
 | `GET/POST /api/admin/project-groups` · `GET/PATCH/DELETE /api/admin/project-groups/{id}` | Admin | Quản lý nhóm dự án |
+| `GET/POST /api/admin/certificates` · `GET/PATCH/DELETE /api/admin/certificates/{id}` · `POST /api/admin/certificates/{id}/{publish,unpublish}` | Admin | Quản lý chứng chỉ: tạo draft, sửa có chống stale write, lưu trữ mềm và vòng đời xuất bản |
 | `POST /api/admin/media/uploads` · `POST /api/admin/media/uploads/complete` | Admin | Cấp lượt tải, xác minh ảnh và lưu metadata |
 | `GET/PATCH/DELETE /api/admin/media/{id}` | Admin | Xem/sửa alt text hoặc xóa ảnh chưa được sử dụng |
 
@@ -102,13 +110,13 @@ Các endpoint công khai chỉ trả trường đã chọn, không trả bản n
 
 ## Trạng thái triển khai trong repo
 
-Năm migration trong repo đã được áp dụng trên Supabase project `MingKheng28's Project`, khu vực `ap-northeast-1`, ngày 2026-11-02. Hai migration nền `001_portfolio.sql` và `002_project_groups.sql` được áp dụng thủ công, không nằm trong migration history. Ba migration nghệ thuật được ghi nhận trong history với version `20261102112828` (`arts_catalog_and_seed_api`), `20261102115756` (`media_upload_rate_limit_index`) và `20261102120134` (`lanyard_card_editor`). Database có 22 bảng trong schema `public`, cả 22 đều bật RLS. Migration artwork bổ sung bản dịch, metadata tác phẩm, nguồn seed, upload intents và các hàm API cho danh sách/chi tiết dự án.
+Sáu migration trong repo đã được áp dụng trên Supabase project `MingKheng28's Project`, khu vực `ap-northeast-1`; hai migration nền `001_portfolio.sql` và `002_project_groups.sql` áp dụng thủ công, năm migration còn lại có version trong migration history: `20261102112828` (`arts_catalog_and_seed_api`), `20261102115756` (`media_upload_rate_limit_index`), `20261102120134` (`lanyard_card_editor`), `20261103011815` (`portfolio_certificates`, áp dụng ngày 2026-11-03) và `20261103100000` (`portfolio_home_config`, áp dụng ngày 2026-11-03 lên cùng database dev; seed 11 section và 4 mục menu). Database có 25 bảng trong schema `public`, đều bật RLS. Migration certificate tạo bảng `portfolio_certificates` với FK `RESTRICT` tới `media_assets`, CHECK bất biến `status='published'` ⇔ `published_at IS NOT NULL`, partial index cho danh sách public và không có policy đọc công khai. Migration home-config tạo `portfolio_home_sections` (khóa section thuộc allowlist của ứng dụng) và `portfolio_navigation_items` (đích section/route được validate trước khi ghi), cả hai không có policy đọc công khai — Home và `/api/v1/home-config` đọc qua server code.
 
 Seed từ `docs/arts/` đã tạo 16 project dạng `product` draft, 4 nhóm, 16 media metadata, 16 tham chiếu gallery và 16 object trong bucket `portfolio-private`. Tất cả 16 bản ghi có `rights_status = 'unverified'`, `featured = false`, `published_at = null`; chưa có tác phẩm nào public. Có ảnh nguồn mang dấu nhận diện bên thứ ba, nên chúng tiếp tục nằm trong Storage private cho tới khi quyền sử dụng được xác nhận.
 
 ### Trạng thái triển khai admin và API
 
-Route admin và public API đã được thêm trong ứng dụng Next.js. `/admin` chuyển đến `/admin/login`; đăng nhập kiểm tra `ADMIN_USER` và `ADMIN_PASSWORD` trên server rồi lưu phiên AES-GCM mã hóa trong cookie `HttpOnly` bằng `AUTH_SECRET`, có thời hạn 8 giờ. Thay đổi một trong hai credential sẽ vô hiệu phiên cũ. Sidebar đi theo các phần Home, có form theo kiểu dữ liệu thay cho editor JSON, trang quản trị thẻ lanyard có ảnh xem trước và thư viện media. Ảnh thẻ tải qua upload intent có thời hạn, lưu trong bucket private và chỉ được API public phục vụ khi đang được gắn trên thẻ. Form liên hệ Home lưu tin qua `/api/v1/contact`; admin có thể xem và đổi trạng thái tin. API ghi đều kiểm tra phiên admin. Audit duyệt quyền artwork và upload dùng username từ phiên server làm actor label; các cột audit, upload rate-limit index và bảng `portfolio_lanyard` đã áp dụng qua các migration được ghi trong history.
+Route admin và public API đã được thêm trong ứng dụng Next.js. `/admin` chuyển đến `/admin/login`; đăng nhập kiểm tra `ADMIN_USER` và `ADMIN_PASSWORD` trên server rồi lưu phiên AES-GCM mã hóa trong cookie `HttpOnly` bằng `AUTH_SECRET`, có thời hạn 8 giờ. Thay đổi một trong hai credential sẽ vô hiệu phiên cũ. Mọi route admin nằm trong route group `(panel)` dùng chung layout bảo vệ phiên và một shell điều hướng duy nhất (sidebar registry theo URL, breadcrumb cha/con, trạng thái database, đăng xuất qua `/api/admin/auth/logout`); dưới 820px sidebar chuyển thành drawer có backdrop, đóng khi chọn route hoặc nhấn Escape. Workspace `/admin/home` ("Dòng chảy Home") quản lý menu header và thứ tự/hiển thị section Home qua `GET/PATCH /api/admin/home-config`; các section nội dung mở editor riêng tại `/admin/home/{hero,about,capabilities,services,process,experience,faq,contact}`, Lanyard dùng lại editor/API/upload hiện có. Home render theo cấu hình: hero luôn đầu, contact luôn cuối, các section giữa theo `sort_order`, mục tắt bị ẩn và mục đích menu không còn hợp lệ bị loại ở public view. Sidebar đi theo các phần Home, có form theo kiểu dữ liệu thay cho editor JSON, trang quản trị thẻ lanyard có ảnh xem trước và thư viện media, cùng console `/admin/certificates` quản lý thư viện chứng chỉ (upload ảnh qua upload intent, alt text tiếng Việt, draft/publish/unpublish/archive, PATCH chống stale write với `expectedUpdatedAt`). Ảnh thẻ và ảnh chứng chỉ tải qua upload intent có thời hạn, lưu trong bucket private và chỉ được API public phục vụ khi đang được gắn với nội dung đã xuất bản; xóa media bị chặn bằng `409 MEDIA_IN_USE` khi còn được certificate hoặc nội dung khác tham chiếu. Form liên hệ Home lưu tin qua `/api/v1/contact`; admin có thể xem và đổi trạng thái tin. API ghi đều kiểm tra phiên admin; các resource chung sau khi ghi thành công gọi `revalidateResourceHomeImpact` để làm mới Home. Audit duyệt quyền artwork và upload dùng username từ phiên server làm actor label; các cột audit, upload rate-limit index và bảng `portfolio_lanyard` đã áp dụng qua các migration được ghi trong history.
 
 Admin và public API đọc/ghi PostgreSQL qua `DATABASE_URL` lấy trong **Supabase Dashboard → Connect → Transaction pooler**. Chuỗi này chỉ dùng trên server; cần giữ nguyên host, username và port do Supabase cấp. Supabase URL và publishable/secret API key không thay thế cho chuỗi PostgreSQL; secret key chỉ được dùng ở server cho Storage. Các API artwork/dự án và repository được mô tả chi tiết trong `docs/TASK_ARTS_PROJECTS_API_SEED.md`.
 

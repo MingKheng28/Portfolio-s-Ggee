@@ -1,3 +1,4 @@
+import type { PublicCertificate } from "@/features/certificates/model";
 import type { Project } from "@/features/projects/model";
 
 export type SocialLink = {
@@ -58,6 +59,7 @@ export type PortfolioContent = {
     logoImage?: string;
   };
   projects: Project[];
+  certificates: PublicCertificate[];
   capabilities: string[];
   experiences: Experience[];
   socialLinks: SocialLink[];

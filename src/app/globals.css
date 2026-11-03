@@ -264,9 +264,11 @@ img {
 }
 
 .site-header__nav {
-  left: calc(75% + clamp(2.5rem, 4vw, 4rem));
-  transform: translate(-50%, -50%);
-  max-width: calc(100vw - 1rem);
+  right: max(var(--page-gutter), calc((100vw - var(--content-width)) / 2));
+  left: auto;
+  width: max-content;
+  max-width: calc(50% - var(--page-gutter));
+  transform: translateY(-50%);
 }
 
 .site-gooey-nav {
@@ -500,7 +502,7 @@ img {
 
 .lanyard-stage {
   position: absolute;
-  z-index: auto;
+  z-index: 1;
   inset-block-start: calc(-1 * var(--lanyard-bleed));
   inset-block-end: 0;
   inset-inline: 0;
@@ -1356,6 +1358,38 @@ img {
   font-weight: 700;
 }
 
+.certificates-section__intro {
+  max-width: 52ch;
+  margin-bottom: 1.8rem;
+  color: var(--color-muted);
+}
+
+.certificates-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: clamp(1rem, 2.2vw, 1.6rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.certificates-gallery__item {
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--color-rule);
+  border-radius: 14px;
+  background: var(--color-blush);
+}
+
+.certificates-gallery__item img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  color: var(--color-muted);
+}
+
 .visual-interlude {
   padding: clamp(4.5rem, 8vw, 7.5rem) var(--page-gutter);
   background: var(--color-blush);
@@ -2003,6 +2037,17 @@ img {
   }
 }
 
+@media (min-width: 961px) and (max-width: 1440px) {
+  .hero__copy {
+    width: min(50%, 540px);
+  }
+
+  .hero h1 {
+    max-width: min(100%, 7.6ch);
+    font-size: clamp(3.5rem, 6vw, 5.1rem);
+  }
+}
+
 @media (max-width: 960px) {
   :root {
     --header-height: 108px;
@@ -2019,9 +2064,18 @@ img {
 
   .site-header__nav {
     top: auto;
+    right: auto;
     bottom: 0.55rem;
     left: 50%;
+    display: flex;
+    width: calc(100% - 2 * var(--page-gutter));
+    max-width: var(--content-width);
+    justify-content: center;
     transform: translateX(-50%);
+  }
+
+  .site-gooey-nav {
+    margin-inline: auto;
   }
 }
 
@@ -2077,8 +2131,8 @@ img {
 
   .lanyard-stage__fallback-card {
     left: 20%;
-    width: min(42vw, 18rem);
-    max-width: 42%;
+    width: min(34vw, 16rem);
+    max-width: 34%;
   }
 
   .lanyard-stage__fallback {

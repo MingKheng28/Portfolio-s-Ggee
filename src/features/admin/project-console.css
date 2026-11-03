@@ -110,6 +110,16 @@
 .admin-group-form .admin-project-editor__actions { padding-top: .75rem; border-top: 1px solid var(--admin-line, #e8e0dc); }
 .admin-group-form__counts { display: flex; flex-wrap: wrap; gap: .7rem 1rem; color: var(--admin-muted, #82747a); font-size: .66rem; }
 .admin-group-form__counts strong { color: var(--admin-wine, #5b142a); }
+.admin-certificates-filters { grid-template-columns: minmax(9rem, 1fr) minmax(9rem, 1fr) auto; }
+.admin-certificates-row { grid-template-columns: 3.4rem minmax(0, 1fr) auto; }
+.admin-certificates-row__thumb { display: grid; width: 3.4rem; aspect-ratio: 1; place-items: center; overflow: hidden; background: #eee3e1; color: #a84d60; font-size: 1.1rem; }
+.admin-certificates-row__thumb img { width: 100%; height: 100%; object-fit: contain; background: #f3ece9; }
+.admin-project-panel__subheading { margin-top: 1.1rem; }
+.admin-project-panel__subheading h4 { margin: 0 0 .2rem; color: var(--admin-wine, #5b142a); font-size: .8rem; }
+.admin-project-panel__subheading p { margin: 0 0 .7rem; color: var(--admin-muted, #82747a); font-size: .66rem; }
+.admin-certificates-preview { display: grid; gap: .4rem; margin: 1rem 0; padding: .8rem; border: 1px solid var(--admin-line, #e8e0dc); background: #f3ece9; }
+.admin-certificates-preview img { display: block; max-height: 26rem; width: auto; max-width: 100%; margin: auto; object-fit: contain; }
+.admin-certificates-preview figcaption { color: var(--admin-muted, #82747a); font-size: .63rem; text-align: center; }
 
 @media (max-width: 900px) {
   .admin-project-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -124,6 +134,8 @@
   .admin-project-console__heading { align-items: flex-start; flex-direction: column; }
   .admin-project-filters { grid-template-columns: 1fr; }
   .admin-project-filters label:first-child { grid-column: auto; }
+  .admin-certificates-filters { grid-template-columns: 1fr; }
+  .admin-certificates-filters > button { width: fit-content; }
   .admin-project-row { grid-template-columns: 4.2rem minmax(0, 1fr); gap: .7rem; }
   .admin-project-row__thumb { width: 4.2rem; }
   .admin-project-row > .admin-button { grid-column: 2; justify-self: start; }
