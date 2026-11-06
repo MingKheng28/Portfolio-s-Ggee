@@ -82,6 +82,7 @@ export function ProjectsGallery() {
           ariaLabel={`Bộ sưu tập ${activeGroup.title}`}
           preset="cylinder"
           intro="rise"
+          autoplay="off"
           cardWidth={groupCarouselCardWidth}
           aspectRatio={activeGroup.id === "boardgame" ? 0.82 : 0.72}
           captionSpace={activeGroup.id === "boardgame" ? 90 : undefined}
@@ -96,6 +97,20 @@ export function ProjectsGallery() {
           className={activeGroup.id === "boardgame" ? "circular-carousel--boardgame" : ""}
         />
       </div>
+
+      <ul className="projects-gallery__artwork-index" aria-label={`Tác phẩm trong bộ sưu tập ${activeGroup.title}`}>
+        {activeGroup.items.map((item) => (
+          <li key={item.src}>
+            <figure>
+              <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
+              <figcaption>
+                <strong>{item.title}</strong>
+                <span>{item.subtitle}</span>
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
 
       <p className="projects-gallery__live" aria-live="polite" aria-atomic="true">
         Đang xem nhóm {activeGroup.title}.
