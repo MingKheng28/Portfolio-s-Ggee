@@ -5,3 +5,5 @@ out
 !.env.example
 *.tsbuildinfo
 .mimosa/
+.next-validation/
+docs/.portfolio_story_workbook_qa*/
