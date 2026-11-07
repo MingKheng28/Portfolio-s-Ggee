@@ -23,6 +23,10 @@ const RING_TUBE = 0.0135;
 const EYELET_RADIUS = 0.036;
 const CLAMP_BODY = 0.15;
 const FACE_WIDTH = 1024;
+const BUTTONS_IMAGE = '/images/lanyard-buttons-atlas.png';
+const BUTTON_CELLS = [0, 7, 1, 8, 2, 5, 3, 9, 10, 6, 4, 11, 12, 13];
+const BUTTON_SIZE = 1.45;
+const BUTTON_ART_EXTENT = 0.72;
 
 const FINISHES = {
   glossy: { roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, foil: 0, anisotropy: 0 },
@@ -294,6 +298,20 @@ const buildBandGeometry = count => {
   return geometry;
 };
 
+const buildButtonGeometry = cell => {
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const uv = geometry.getAttribute('uv');
+  const column = cell % 4;
+  const row = Math.floor(cell / 4);
+  const minU = column / 4;
+  const minV = 1 - (row + 1) / 4;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, minU + uv.getX(i) / 4, minV + uv.getY(i) / 4);
+  }
+  uv.needsUpdate = true;
+  return geometry;
+};
+
 const buildEnvironment = renderer => {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0.035, 0.035, 0.04);
@@ -467,38 +485,26 @@ const paintStrap = (canvas, image, color) => {
   if (!ctx) return along / across;
   if (image) {
     ctx.drawImage(image, 0, 0, across, along);
-    return along / across;
+  } else {
+    const ink = luminance(color) > 0.5 ? [0, 0, 0] : [1, 1, 1];
+    const satin = ctx.createLinearGradient(0, 0, across, 0);
+    satin.addColorStop(0, toCss(color.map(value => value * 0.6)));
+    satin.addColorStop(0.28, toCss(color));
+    satin.addColorStop(0.5, toCss(ink, 0.12));
+    satin.addColorStop(0.74, toCss(color));
+    satin.addColorStop(1, toCss(color.map(value => value * 0.58)));
+    ctx.fillStyle = satin;
+    ctx.fillRect(0, 0, across, along);
+    ctx.strokeStyle = toCss([1, 1, 1], 0.42);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(13, 0);
+    ctx.lineTo(13, along);
+    ctx.moveTo(across - 13, 0);
+    ctx.lineTo(across - 13, along);
+    ctx.stroke();
   }
 
-  const ink = luminance(color) > 0.5 ? [0, 0, 0] : [1, 1, 1];
-  const satin = ctx.createLinearGradient(0, 0, across, 0);
-  satin.addColorStop(0, toCss(color.map(value => value * 0.6)));
-  satin.addColorStop(0.28, toCss(color));
-  satin.addColorStop(0.5, toCss(ink, 0.12));
-  satin.addColorStop(0.74, toCss(color));
-  satin.addColorStop(1, toCss(color.map(value => value * 0.58)));
-  ctx.fillStyle = satin;
-  ctx.fillRect(0, 0, across, along);
-  ctx.strokeStyle = toCss([1, 1, 1], 0.42);
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(13, 0);
-  ctx.lineTo(13, along);
-  ctx.moveTo(across - 13, 0);
-  ctx.lineTo(across - 13, along);
-  ctx.stroke();
-
-  ctx.fillStyle = toCss([1, 1, 1], 0.92);
-  ctx.font = '700 14px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let y = 96; y < along; y += 192) {
-    ctx.save();
-    ctx.translate(across / 2, y);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillText('VAN LANG UNIVERSITY', 0, 0, across - 22);
-    ctx.restore();
-  }
   return along / across;
 };
 
@@ -854,7 +860,7 @@ const Lanyard = ({
     scene.add(keyLight, fillLight);
 
     const imageCache = new Map();
-    const images = { front: null, back: null, strap: null, portrait: null };
+    const images = { front: null, back: null, strap: null, portrait: null, buttons: null };
     const frontCanvas = document.createElement('canvas');
     const backCanvas = document.createElement('canvas');
     const strapCanvas = document.createElement('canvas');
@@ -920,6 +926,36 @@ const Lanyard = ({
     const band = new THREE.Mesh(bandGeometry, bandMaterial);
     band.frustumCulled = false;
     scene.add(band);
+    const buttonGroup = new THREE.Group();
+    band.add(buttonGroup);
+    const buttonMeshes = [];
+    const buttonGeometries = [];
+    let buttonTexture = null;
+    let buttonMaterial = null;
+    const createButtonMeshes = image => {
+      if (!image || buttonMeshes.length) return;
+      buttonTexture = new THREE.Texture(image);
+      buttonTexture.colorSpace = THREE.SRGBColorSpace;
+      buttonTexture.needsUpdate = true;
+      buttonMaterial = new THREE.MeshBasicMaterial({
+        map: buttonTexture,
+        transparent: true,
+        alphaTest: 0.04,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      });
+      BUTTON_CELLS.forEach(cell => {
+        const geometry = buildButtonGeometry(cell);
+        const mesh = new THREE.Mesh(geometry, buttonMaterial);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 1;
+        mesh.visible = false;
+        buttonGroup.add(mesh);
+        buttonMeshes.push(mesh);
+        buttonGeometries.push(geometry);
+      });
+    };
 
     const clampGroup = new THREE.Group();
     const clampMesh = new THREE.Mesh(buildClampGeometry(STRAP_WIDTH), metalMaterial);
@@ -1044,7 +1080,7 @@ const Lanyard = ({
         }
       }
 
-      const imageKey = `${s.frontImage}|${s.backImage}|${s.strapImage}`;
+      const imageKey = `${s.frontImage}|${s.backImage}|${s.strapImage}|${BUTTONS_IMAGE}`;
       const textureKey = `${imageKey}|${s.portraitImage || ''}`;
       if (textureKey !== applied.imageKey) {
         const token = ++imageToken;
@@ -1052,13 +1088,16 @@ const Lanyard = ({
           loadImage(imageCache, s.frontImage),
           loadImage(imageCache, s.backImage),
           loadImage(imageCache, s.strapImage),
-          loadImage(imageCache, s.portraitImage)
-        ]).then(([front, back, strap, portrait]) => {
+          loadImage(imageCache, s.portraitImage),
+          loadImage(imageCache, BUTTONS_IMAGE)
+        ]).then(([front, back, strap, portrait, buttons]) => {
           if (!alive || token !== imageToken) return;
           images.front = front;
           images.back = back;
           images.strap = strap;
           images.portrait = portrait;
+          images.buttons = buttons;
+          createButtonMeshes(buttons);
           paintFaces();
           repaintStrap();
           container.dataset.lanyardReady = String(Boolean(front));
@@ -1100,6 +1139,11 @@ const Lanyard = ({
 
     const points = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
     const sides = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+    const bandTangents = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+    const bandAcrosses = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+    const bandFacings = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+    const buttonBasis = new THREE.Matrix4();
+    const buttonBack = new THREE.Vector3();
     const bends = BAND_BEND.map(angle => [Math.cos(angle), Math.sin(angle)]);
     const work = {
       tangent: new THREE.Vector3(),
@@ -1149,6 +1193,9 @@ const Lanyard = ({
         facing.crossVectors(tangent, side);
         across.copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(facing, Math.sin(angle));
         facing.crossVectors(tangent, across);
+        bandTangents[i].copy(tangent);
+        bandAcrosses[i].copy(across);
+        bandFacings[i].copy(facing);
         const p = points[i];
         const v = (1 - i / (SAMPLES - 1)) * repeats;
         for (let c = 0; c < columns; c++) {
@@ -1163,6 +1210,31 @@ const Lanyard = ({
             facing.z * bendCos + across.z * bendSin
           );
           uv.setXY(k, BAND_COLUMNS[c], v);
+        }
+      }
+      if (buttonMeshes.length) {
+        const buttonSize = strapScale * BUTTON_SIZE;
+        const buttonExtent = buttonSize * BUTTON_ART_EXTENT;
+        const buttonSpacing = buttonExtent * 0.96;
+        const buttonCount = Math.min(
+          buttonMeshes.length,
+          Math.max(0, Math.floor((length - buttonExtent) / buttonSpacing) + 1)
+        );
+        const firstCenter = buttonExtent / 2;
+        const lastCenter = Math.max(firstCenter, length - buttonExtent / 2);
+        for (let i = 0; i < buttonMeshes.length; i++) {
+          const mesh = buttonMeshes[i];
+          mesh.visible = i < buttonCount;
+          if (!mesh.visible) continue;
+          const distance = buttonCount <= 1
+            ? length / 2
+            : firstCenter + ((lastCenter - firstCenter) * i) / (buttonCount - 1);
+          const sampleIndex = clamp(Math.round((distance / Math.max(length, 0.001)) * (SAMPLES - 1)), 0, SAMPLES - 1);
+          mesh.position.copy(points[sampleIndex]).addScaledVector(bandFacings[sampleIndex], 0.008);
+          buttonBack.copy(bandFacings[sampleIndex]).negate();
+          buttonBasis.makeBasis(bandAcrosses[sampleIndex], bandTangents[sampleIndex], buttonBack);
+          mesh.quaternion.setFromRotationMatrix(buttonBasis);
+          mesh.scale.set(buttonSize, buttonSize, 1);
         }
       }
       work.end.copy(across);
@@ -1440,7 +1512,10 @@ const Lanyard = ({
       interactionRoot.removeEventListener('lostpointercapture', onPointerUp);
       interactionRoot.removeEventListener('touchstart', onTouchStart);
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
+      buttonGeometries.forEach(geometry => geometry.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
+      buttonTexture?.dispose();
+      buttonMaterial?.dispose();
       [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());
       environment.dispose();
       renderer.dispose();

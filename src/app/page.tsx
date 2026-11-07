@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 function renderSection(key: HomeSectionKey, content: Awaited<ReturnType<typeof getPortfolioContent>>): ReactNode {
   switch (key) {
     case "hero":
-      return <HeroSection profile={content.profile} presentation={content.presentation} lanyard={content.lanyard} />;
+      return <HeroSection profile={content.profile} lanyard={content.lanyard} />;
     case "about":
       return <AboutSection biography={content.profile.biography} />;
     case "projects":

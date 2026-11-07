@@ -1,20 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
+import { WelcomeLettering } from "@/features/portfolio/components/visual/WelcomeLettering";
 
-const WarpText = dynamic(() => import("@/components/effects/WarpText"), {
-  ssr: false
-});
-
-const INTRO_DURATION_MS = 2_800;
-const EXIT_DURATION_MS = 700;
+const INTRO_DURATION_MS = 1_350;
+const EXIT_DURATION_MS = 900;
 
 export function PortfolioIntro() {
   const pathname = usePathname();
   const [isLeaving, setIsLeaving] = useState(false);
   const [isGone, setIsGone] = useState(false);
+  const [targetTransform, setTargetTransform] = useState<CSSProperties>({});
 
   useEffect(() => {
     if (pathname !== "/") {
@@ -22,12 +19,29 @@ export function PortfolioIntro() {
       return;
     }
 
+    const introTitle = document.querySelector<HTMLElement>(
+      ".portfolio-intro__content"
+    );
+    const heroTitle = document.querySelector<HTMLElement>(
+      "[data-welcome-target='true']"
+    );
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    const introDuration = reduceMotion ? 1_200 : INTRO_DURATION_MS;
-    const exitDuration = reduceMotion ? 40 : EXIT_DURATION_MS;
 
+    if (introTitle && heroTitle && !reduceMotion) {
+      const start = introTitle.getBoundingClientRect();
+      const target = heroTitle.getBoundingClientRect();
+      setTargetTransform({
+        "--intro-x": `${target.left + target.width / 2 - (start.left + start.width / 2)}px`,
+        "--intro-y": `${target.top + target.height / 2 - (start.top + start.height / 2)}px`,
+        "--intro-scale-x": String(target.width / Math.max(start.width, 1)),
+        "--intro-scale-y": String(target.height / Math.max(start.height, 1))
+      } as CSSProperties);
+    }
+
+    const introDuration = reduceMotion ? 950 : INTRO_DURATION_MS;
+    const exitDuration = reduceMotion ? 40 : EXIT_DURATION_MS;
     const leaveTimer = window.setTimeout(
       () => setIsLeaving(true),
       introDuration
@@ -52,28 +66,8 @@ export function PortfolioIntro() {
       aria-hidden="true"
     >
       <div className="portfolio-intro__veil" />
-      <div className="portfolio-intro__content">
-        <WarpText
-          text="Welcome to my Portfolio Website"
-          warpStrength={0.055}
-          warpScale={1.45}
-          speed={0.42}
-          lens="bulge"
-          pointerInfluence={0.38}
-          pointerStrength={0.3}
-          refraction={0.015}
-          chromatic={0.2}
-          idleDrift={0.12}
-          ripple={false}
-          clickRipple={false}
-          intro
-          fontSize="clamp(2.5rem, 7.2vw, 6.5rem)"
-          fontWeight={500}
-          fontFamily="var(--font-newsreader), Georgia, serif"
-          letterSpacing="-0.045em"
-          className="portfolio-intro__title"
-          style={{ height: "clamp(120px, 22vw, 240px)" }}
-        />
+      <div className="portfolio-intro__content" style={targetTransform}>
+        <WelcomeLettering className="welcome-lettering--intro" />
       </div>
     </div>
   );

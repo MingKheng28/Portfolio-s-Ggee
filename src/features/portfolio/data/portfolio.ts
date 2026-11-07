@@ -4,6 +4,7 @@ import { cache } from "react";
 import { site } from "@/features/portfolio/content/site";
 import type { PublicCertificate } from "@/features/certificates/model";
 import { getPublicCertificates } from "@/features/certificates/data/public-certificates";
+import { getLanyardRecord } from "@/features/portfolio/server/lanyard-data";
 import type { Experience, PortfolioContent, PortfolioFaq, ProcessStep, Service, SocialLink } from "@/features/portfolio/model";
 import type { Project } from "@/features/projects/model";
 import { getDatabaseStatus, postgresQuery } from "@/lib/postgres";
@@ -97,7 +98,7 @@ export const getPortfolioContent = cache(async (): Promise<PortfolioContent> => 
   const connection = getDatabaseStatus();
   if (!connection.configured) return site;
 
-  const [profiles, settings, projects, certificates, skills, services, process, experiences, socialLinks, faqs, lanyardRows] = await Promise.all([
+  const [profiles, settings, projects, certificates, skills, services, process, experiences, socialLinks, faqs, lanyard] = await Promise.all([
     readRows("SELECT full_name, display_name, headline, intro, biography, email, location, availability, seo_title, seo_description FROM portfolio_profile WHERE id = 1"),
     readRows("SELECT hero_eyebrow, hero_title, hero_emphasis, work_intro, services_intro, contact_intro FROM site_settings WHERE id = 1"),
     readProjects(),
@@ -108,13 +109,11 @@ export const getPortfolioContent = cache(async (): Promise<PortfolioContent> => 
     readRows("SELECT organization, role, description, started_on::text, ended_on::text FROM experiences WHERE is_public ORDER BY sort_order, started_on DESC"),
     readRows("SELECT label, url FROM social_links WHERE is_public ORDER BY sort_order, label"),
     readRows("SELECT question, answer FROM faqs WHERE is_public ORDER BY sort_order, id"),
-    readRows(`SELECT institution_name, card_label, holder_name, faculty_name, program_name, student_code,
-      academic_year, portrait_asset_id, logo_asset_id, updated_at::text AS updated_at FROM portfolio_lanyard WHERE id = 1`)
+    getLanyardRecord().catch(() => null)
   ]);
 
   const profile = profiles?.[0];
   const presentation = settings?.[0];
-  const lanyard = lanyardRows?.[0];
   const mappedExperiences: Experience[] | null = experiences?.map((row) => ({
     organization: text(row.organization),
     role: text(row.role),

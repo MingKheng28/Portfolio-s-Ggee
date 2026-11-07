@@ -1,6 +1,8 @@
 # Project agent guidance
 
-For every request in this repository, first classify whether it affects a user-visible interface: the public portfolio, project pages, admin screens, interaction states, responsive behavior, accessibility, a supplied website reference, or a presentation deck.
+At the start of each request, read this file and [the project skill catalog](docs/AGENT_SKILLS.md), then select only the skill(s) that match the task. The skills in `.agents/skills/` are project-local and available for automatic selection. Do not load every skill for every request.
+
+First classify whether the task affects a user-visible interface: the public portfolio, project pages, admin screens, interaction states, responsive behavior, accessibility, a supplied website reference, or a presentation deck.
 
 When it does, read [the portfolio design skill](.agents/skills/portfolio-design/SKILL.md) and select only the guidance that fits the request. Follow its project-specific routing and read the relevant source entry when needed.
 

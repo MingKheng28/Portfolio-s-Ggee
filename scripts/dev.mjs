@@ -3,6 +3,7 @@ import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 
 const port = 3000;
+const hostname = "localhost";
 const isWindows = process.platform === "win32";
 
 function findWindowsListenerPids() {
@@ -32,7 +33,7 @@ async function isPortAvailable() {
   return new Promise((resolve) => {
     const server = createServer();
     server.once("error", () => resolve(false));
-    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+    server.listen(port, hostname, () => server.close(() => resolve(true)));
   });
 }
 
@@ -84,7 +85,7 @@ async function resetPort() {
 await resetPort();
 
 const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const child = spawn(command, ["exec", "next", "dev", "--hostname", "127.0.0.1", "--port", String(port)], {
+const child = spawn(command, ["exec", "next", "dev", "--hostname", hostname, "--port", String(port)], {
   stdio: "inherit",
   shell: isWindows
 });
